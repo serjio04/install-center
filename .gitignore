@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# PyInstaller
+build/
+
+# Служебные файлы проекта
+config.json
+cache/
+*.log
+compile_out.txt
+build_out.txt
+smoke_out.txt
+icon_out.txt
+gear_out.txt
+rr.txt
+
+# Тестовые/временные скрипты
+_smoke_test.py
+_*_test.py
+_probe*.py
+*_check.py
+
+# Сторонние бинарные ресурсы (большие, для исходников не нужны)
+# ВАЖНО: раскомментируйте, если НЕ хотите пушить установщики в репозиторий
+# ChromeSetup.exe
+# BEHRINGER_2902_X64_2.8.40.zip
+
+# IDE
+.vscode/
+.idea/
+*.swp
