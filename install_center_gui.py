@@ -362,6 +362,15 @@ class InstallCenter(tk.Tk):
             activeforeground=p["fg"], highlightthickness=1,
             highlightbackground=p["border"],
         )
+        for hb in (self.settings_btn, self.help_btn):
+            try:
+                hb.configure(
+                    bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
+                    activeforeground=p["fg"], highlightthickness=1,
+                    highlightbackground=p["border"],
+                )
+            except Exception:
+                pass
         self.actions.configure(bg=p["bg"])
         self.sel_label.configure(bg=p["bg"], fg=p["fg"])
         self.clear_btn.configure(
@@ -477,6 +486,12 @@ class InstallCenter(tk.Tk):
             except Exception:
                 pass
         self.settings_btn.pack(side="right")
+
+        # --- Кнопка «Справка» ---
+        self.help_btn = tk.Button(self.header, text="❓ Справка", command=self.open_help,
+                                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
+                                  padx=10, pady=4)
+        self.help_btn.pack(side="right", padx=(0, 8))
 
         # иконка окна настроек (шестерёнка) в заголовке Toplevel
         self._settings_title_icon = None
@@ -927,6 +942,51 @@ class InstallCenter(tk.Tk):
             webbrowser.open(self._current_source_url)
         except Exception as e:
             self._log(f"Не удалось открыть сайт: {e}")
+
+    # ---------- Справка ----------
+    def open_help(self):
+        """Открывает окно справки с полезной информацией."""
+        win = tk.Toplevel(self)
+        win.title("Справка — " + APP_NAME)
+        if getattr(self, "_settings_title_icon", None) is not None:
+            try:
+                win.iconphoto(True, self._settings_title_icon)
+            except Exception:
+                pass
+        win.transient(self)
+        win.grab_set()
+        cur = _resolve_theme(self.theme)
+        p = THEMES[cur]
+        win.configure(bg=p["bg"])
+        win.resizable(False, False)
+        win.geometry("520x520")
+
+        body = tk.Frame(win, bg=p["bg"])
+        body.pack(fill="both", expand=True, padx=20, pady=(16, 8))
+
+        tk.Label(body, text="Справка", font=("Segoe UI", 14, "bold"),
+                 bg=p["bg"], fg=p["fg"]).pack(anchor="w", pady=(0, 8))
+
+        help_text = (
+            "Install Center скачивает программы напрямую с их официальных веб-сайтов.\n"
+            "Для некоторых сервисов может потребоваться доступ к зарубежным серверам.\n\n"
+            "⚠️  Для загрузки Telegram и Discord может потребоваться "
+            "подключение к VPN — эти сервисы могут быть недоступны напрямую из вашего региона.\n\n"
+            "Если скачивание не начинается, проверьте:\n"
+            "• подключение к интернету;\n"
+            "• работу VPN (при необходимости);\n"
+            "• настройки антивируса и файрвола.\n"
+        )
+        tk.Label(body, text=help_text, bg=p["card"], fg=p["fg"],
+                 font=("Segoe UI", 10), justify="left", anchor="nw",
+                 wraplength=460, padx=14, pady=12).pack(fill="both", expand=True)
+
+        tk.Button(body, text="Закрыть", command=win.destroy,
+                  font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
+                  bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
+                  activeforeground=p["accent_fg"]).pack(pady=(14, 4))
+
+        win.wait_window()
 
     # ---------- Настройки ----------
     def open_settings(self):
