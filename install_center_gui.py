@@ -71,7 +71,7 @@ PROGRAMS = [
     ("Google Chrome", "ChromeSetup.exe", "ChromeSetup.exe", "local_install", "google.com/chrome", "https://www.google.com/chrome"),
     ("Visual Studio Code", "https://update.code.visualstudio.com/latest/win32-x64-user/stable", "VSCodeSetup.exe", "install", "code.visualstudio.com", "https://code.visualstudio.com"),
     ("Discord", "https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64", "DiscordSetup.exe", "install", "discord.com", "https://discord.com"),
-    ("Steam", "https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe", "SteamSetup.exe", "install", "store.steampowered.com", "https://store.steampowered.com"),
+    ("Steam", "https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe", "SteamSetup.exe", "install", "store.steampowered.com", "https://store.steampowered.com"),
     ("7-Zip", "https://www.7-zip.org/a/7z2606-x64.exe", "7z2606-x64.exe", "install", "7-zip.org", "https://www.7-zip.org"),
     ("qBittorrent", "https://github.com/qbittorrent/qBittorrent/releases/download/release-5.3.1/qbittorrent_5.3.1_x64_setup.exe", "qbittorrent_5.3.1_x64_setup.exe", "install", "qbittorrent.org", "https://www.qbittorrent.org"),
     ("Яндекс Браузер", "https://browser.yandex.ru/download", "Yandex.exe", "install", "browser.yandex.ru", "https://browser.yandex.ru"),
