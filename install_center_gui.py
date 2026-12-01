@@ -89,7 +89,7 @@ DEFAULT_CACHE = os.path.join(BASE_DIR, "cache")
 
 def _load_config():
     """Загружает настройки из config.json рядом с exe (или возвращает значения по умолчанию)."""
-    defaults = {"theme": "dark", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": ""}
+    defaults = {"theme": "dark", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": ""}
     try:
         if os.path.exists(CONFIG_FILE):
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -958,8 +958,26 @@ class InstallCenter(tk.Tk):
         cur = _resolve_theme(self.theme)
         p = THEMES[cur]
         win.configure(bg=p["bg"])
-        win.resizable(False, False)
-        win.geometry("520x520")
+        win.minsize(460, 420)
+        saved = self.config.get("help_geometry")
+        if _valid_geometry(saved):
+            win.geometry(saved)
+        else:
+            win.geometry("520x540")
+        win.resizable(True, True)
+
+        def on_help_close(ev=None):
+            try:
+                g = win.geometry()
+                if g and win.state() in ("normal", ""):
+                    self.config["help_geometry"] = g
+                    _save_config(self.config)
+            except Exception:
+                pass
+            win.destroy()
+
+        win.protocol("WM_DELETE_WINDOW", on_help_close)
+        win._on_close_cb = on_help_close
 
         body = tk.Frame(win, bg=p["bg"])
         body.pack(fill="both", expand=True, padx=20, pady=(16, 8))
@@ -977,11 +995,22 @@ class InstallCenter(tk.Tk):
             "• работу VPN (при необходимости);\n"
             "• настройки антивируса и файрвола.\n"
         )
-        tk.Label(body, text=help_text, bg=p["card"], fg=p["fg"],
-                 font=("Segoe UI", 10), justify="left", anchor="nw",
-                 wraplength=460, padx=14, pady=12).pack(fill="both", expand=True)
+        help_lbl = tk.Label(body, text=help_text, bg=p["card"], fg=p["fg"],
+                            font=("Segoe UI", 10), justify="left", anchor="nw",
+                            wraplength=460, padx=14, pady=12)
+        help_lbl.pack(fill="both", expand=True)
 
-        tk.Button(body, text="Закрыть", command=win.destroy,
+        def adapt_wrap(event):
+            try:
+                w = event.width - 40
+                if w > 80:
+                    help_lbl.configure(wraplength=w)
+            except Exception:
+                pass
+
+        win.bind("<Configure>", adapt_wrap)
+
+        tk.Button(body, text="Закрыть", command=on_help_close,
                   font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
                   bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
                   activeforeground=p["accent_fg"]).pack(pady=(14, 4))
