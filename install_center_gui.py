@@ -66,7 +66,18 @@ THEMES = {
 _DOWNLOADS_DIR = os.path.join(os.path.expanduser("~"), "Downloads")
 
 # (имя, ссылка_загрузки, имя_файла, режим, источник, официальный_сайт)
-PROGRAMS = [
+#
+# Список отсортирован: сначала программы с латинскими (ASCII) названиями
+# по алфавиту, затем — с кириллическими названиями.
+def _sort_programs(items):
+    def key(row):
+        name = row[0]
+        # длина 0: латиница/ASCII идут раньше кириллицы
+        group = 0 if all(ord(c) < 128 for c in name) else 1
+        return (group, name.lower())
+    return sorted(items, key=key)
+
+PROGRAMS = _sort_programs([
     ("Telegram", "https://telegram.org/dl/desktop/win64", "TelegramDesktop.exe", "install", "telegram.org", "https://telegram.org"),
     ("Google Chrome", "ChromeSetup.exe", "ChromeSetup.exe", "local_install", "google.com/chrome", "https://www.google.com/chrome"),
     ("Visual Studio Code", "https://update.code.visualstudio.com/latest/win32-x64-user/stable", "VSCodeSetup.exe", "install", "code.visualstudio.com", "https://code.visualstudio.com"),
@@ -81,7 +92,8 @@ PROGRAMS = [
     ("Behringer 2902 Driver", "BEHRINGER_2902_X64_2.8.40.zip", "BEHRINGER_2902_X64_2.8.40.zip", "download", "behringer.com", "https://www.behringer.com"),
     ("OBS Studio", "https://cdn-fastly.obsproject.com/downloads/OBS-Studio-33.0.3-Windows-x64-Installer.exe", "OBS-Studio-33.0.3-Windows-x64-Installer.exe", "install", "obsproject.com", "https://obsproject.com"),
     ("ArtCraft", "https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-windows-x64.msi", "artcraft-launcher-0.20.7-windows-x64.msi", "install", "github.com/storytold", "https://github.com/storytold/craft-launcher"),
-]
+    ("INCY", "https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-windows-setup.exe", "incy-windows-setup.exe", "install", "github.com/INCY-DEV", "https://github.com/INCY-DEV/incy-platforms"),
+])
 
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 DEFAULT_CACHE = os.path.join(BASE_DIR, "cache")
@@ -247,6 +259,7 @@ def _build_descriptions():
         "Behringer 2902 Driver": "Драйвер аудиоинтерфейса Behringer U-Phoria UM2.",
         "OBS Studio": "Бесплатная программа для записи и стриминга экрана.",
         "ArtCraft": "Лаунчер для игры ArtCraft с автообновлением.",
+        "INCY": "Установщик INCY для Windows с GitHub (INCY-DEV).",
     }
 
 

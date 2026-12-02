@@ -6,9 +6,10 @@
 
 ## Возможности
 
-- Список из 14 программ с официальными источниками (Telegram, Google Chrome, VS Code,
+- Список программ из официальных источников (Telegram, Google Chrome, VS Code,
   Discord, Steam, 7-Zip, qBittorrent, Яндекс Браузер, Яндекс Музыка, NVIDIA App, Happ,
-  Behringer Driver, OBS Studio, ArtCraft).
+  Behringer Driver, OBS Studio, ArtCraft). Программы отсортированы по алфавиту:
+  сначала латинские названия, затем кириллические.
 - **Адаптивный список** с колонками **Программа | Размер | Статус** (Treeview).
 - **Определение размера установщика** по ссылке (фоновый HTTP-запрос с `Range`),
   отображение фактического размера в кэше.
