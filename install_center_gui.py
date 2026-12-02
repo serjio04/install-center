@@ -18,7 +18,7 @@ from tkinter import ttk, messagebox, filedialog, simpledialog, font as tkfont
 from PIL import Image, ImageTk
 
 APP_NAME = "Install Center"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1-beta"
 FROZEN = bool(getattr(sys, "frozen", False))
 
 BASE_DIR = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
