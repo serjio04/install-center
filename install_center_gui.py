@@ -21,6 +21,267 @@ APP_NAME = "Install Center"
 APP_VERSION = "1.1.1-beta"
 FROZEN = bool(getattr(sys, "frozen", False))
 
+# ------------------------ Локализация (ru / en) ------------------------
+# Словарь сообщений интерфейса по ключам. Изменение языка — через config.json → "lang".
+LANG_STR = {
+    "ru": {
+        "subtitle": "Программы напрямую с официальных сайтов",
+        "theme_dark": "🌙 Тёмная",
+        "theme_light": "☀️ Светлая",
+        "settings": " Настройки",
+        "help": "❓ Справка",
+        "select_count": "Выбрано: {n}",
+        "select_all": "Выбрать все",
+        "deselect_all": "Снять все",
+        "clear_cache": "🗑 Очистить кэш",
+        "delete_after_install": "Удалять после установки",
+        "available_header": "ДОСТУПНЫЕ ПРОГРАММЫ",
+        "col_program": "Программа",
+        "col_size": "Размер",
+        "col_status": "Статус",
+        "source_hint": "Выберите программу, чтобы увидеть источник или действие.",
+        "open_site": "Открыть сайт ↗",
+        "install_btn": "  Скачать и установить выбранное",
+        "ready": "Готово.",
+        "empty_list": "Список пуст.",
+        "available_count": "Доступно программ: {n}",
+        "status_in_stock": "В наличии",
+        "status_downloaded": "✓ Скачан",
+        "status_dash": "—",
+        "status_installed": "Установлено",
+        "status_not_installed": "Не установлено",
+        "size_label": "Размер: {size}",
+        "action_download_copy": "Действие: копирование в «Загрузки»",
+        "action_local_install": "Действие: встроенный установщик",
+        "action_download_install": "Действие: скачивание и установка",
+        "src_download_copy": "{name} · {src}\nПри установке файл будет скопирован в папку «Загрузки».",
+        "src_local_install": "{name}\nВстроенный установщик запускается из программы.",
+        "src_official": "Источник: {name}\nОфициальный сайт: {site}",
+        "open_site_fail": "Не удалось открыть сайт: {e}",
+        "cache_clear_empty": "Кэш пуст — удалять нечего.",
+        "cache_clear_ask": "Удалить скачанные установщики из кэша?\n\nПапка: {dir}\nФайлов: {n}",
+        "cache_cleared": "Кэш очищен.",
+        "cache_read_fail": "Не удалось прочитать кэш: {e}",
+        "cache_del_after": "Кэш установщиков удалён после установки.",
+        "cache_clear_fail": "Не удалось очистить кэш: {e}",
+        "cache_changed": "Папка кэша изменена: {d}",
+        "cache_reset": "Папка кэша сброшена.",
+        "none_selected": "Не выбрано ни одной программы.",
+        "busy": "Операция уже выполняется. Дождитесь завершения.",
+        "confirm_run": "Скачать и установить {n} программ?\n\nКаждая будет скачана с официального сайта и запущена по очереди.",
+        "log_start": "=== [{i}/{total}] {name} ===",
+        "log_copying": "Копирование: {name} ({i}/{total})",
+        "log_copied_dl": "Скопировано в Загрузки: {dest}",
+        "status_start_local": "Запуск установки (встроенный файл): {name} ({i}/{total})",
+        "log_installer": "Установщик: {path}",
+        "status_downloading": "Скачивание: {name} ({i}/{total})",
+        "status_download_pct": "Скачивание: {name} ({pct})",
+        "log_downloaded": "Скачано: {file}",
+        "status_start_install": "Запуск установки: {name}",
+        "log_error": "Ошибка: {e}",
+        "log_done_all": "=== Все выбранные программы обработаны ===",
+        # окно справки
+        "help_title": "Справка",
+        "help_close": "Закрыть",
+        "help_text": (
+            "Install Center скачивает программы напрямую с их официальных веб-сайтов.\n"
+            "Для некоторых сервисов может потребоваться доступ к зарубежным серверам.\n\n"
+            "⚠️  Для загрузки Telegram и Discord может потребоваться "
+            "подключение к VPN — эти сервисы могут быть недоступны напрямую из вашего региона.\n\n"
+            "Если скачивание не начинается, проверьте:\n"
+            "• подключение к интернету;\n"
+            "• работу VPN (при необходимости);\n"
+            "• настройки антивируса и файрвола.\n"
+        ),
+        # окно настроек
+        "settings_title": "Настройки",
+        "theme": "Тема",
+        "theme_dark_label": "Тёмная",
+        "theme_light_label": "Светлая",
+        "theme_system_label": "Как в системе",
+        "lang": "Язык",
+        "lang_ru": "Русский",
+        "lang_en": "English",
+        "cache_folder": "Папка кэша (установщики)",
+        "choose_folder": "Выбрать папку…",
+        "default": "По умолчанию",
+        "choose_cache": "Выберите папку для кэша",
+        "create_folder_fail": "Не удалось создать папку.",
+        "about": "О программе",
+        "about_text": (
+            "{app} {ver}\n\n"
+            "Загрузка и установка популярных программ\n"
+            "напрямую с их официальных сайтов.\n\n"
+            "Приложение собирается в автономный exe\n"
+            "и не требует установки Python на целевой ПК."
+        ),
+        "close": "Закрыть",
+    },
+    "en": {
+        "subtitle": "Programs straight from official websites",
+        "theme_dark": "🌙 Dark",
+        "theme_light": "☀️ Light",
+        "settings": " Settings",
+        "help": "❓ Help",
+        "select_count": "Selected: {n}",
+        "select_all": "Select all",
+        "deselect_all": "Deselect all",
+        "clear_cache": "🗑 Clear cache",
+        "delete_after_install": "Delete after install",
+        "available_header": "AVAILABLE PROGRAMS",
+        "col_program": "Program",
+        "col_size": "Size",
+        "col_status": "Status",
+        "source_hint": "Select a program to see its source or action.",
+        "open_site": "Open website ↗",
+        "install_btn": "  Download and install selected",
+        "ready": "Done.",
+        "empty_list": "List is empty.",
+        "available_count": "Programs available: {n}",
+        "status_in_stock": "In stock",
+        "status_downloaded": "✓ Downloaded",
+        "status_dash": "—",
+        "status_installed": "Installed",
+        "status_not_installed": "Not installed",
+        "size_label": "Size: {size}",
+        "action_download_copy": "Action: copy to Downloads",
+        "action_local_install": "Action: built-in installer",
+        "action_download_install": "Action: download and install",
+        "src_download_copy": "{name} · {src}\nThe file will be copied to the Downloads folder.",
+        "src_local_install": "{name}\nThe built-in installer runs from the app.",
+        "src_official": "Source: {name}\nOfficial website: {site}",
+        "open_site_fail": "Failed to open website: {e}",
+        "cache_clear_empty": "Cache is empty — nothing to delete.",
+        "cache_clear_ask": "Delete downloaded installers from cache?\n\nFolder: {dir}\nFiles: {n}",
+        "cache_cleared": "Cache cleared.",
+        "cache_read_fail": "Failed to read cache: {e}",
+        "cache_del_after": "Installer cache removed after install.",
+        "cache_clear_fail": "Failed to clear cache: {e}",
+        "cache_changed": "Cache folder changed: {d}",
+        "cache_reset": "Cache folder reset.",
+        "none_selected": "No programs selected.",
+        "busy": "An operation is already running. Please wait.",
+        "confirm_run": "Download and install {n} programs?\n\nEach will be downloaded from the official website and run one by one.",
+        "log_start": "=== [{i}/{total}] {name} ===",
+        "log_copying": "Copying: {name} ({i}/{total})",
+        "log_copied_dl": "Copied to Downloads: {dest}",
+        "status_start_local": "Starting installer (built-in file): {name} ({i}/{total})",
+        "log_installer": "Installer: {path}",
+        "status_downloading": "Downloading: {name} ({i}/{total})",
+        "status_download_pct": "Downloading: {name} ({pct})",
+        "log_downloaded": "Downloaded: {file}",
+        "status_start_install": "Starting installer: {name}",
+        "log_error": "Error: {e}",
+        "log_done_all": "=== All selected programs processed ===",
+        # help window
+        "help_title": "Help",
+        "help_close": "Close",
+        "help_text": (
+            "Install Center downloads programs directly from their official websites.\n"
+            "Some services may require access to foreign servers.\n\n"
+            "⚠️  Downloading Telegram and Discord may require a VPN connection — "
+            "these services may be unavailable directly from your region.\n\n"
+            "If downloading does not start, check:\n"
+            "• internet connection;\n"
+            "• VPN (if needed);\n"
+            "• antivirus and firewall settings.\n"
+        ),
+        # settings window
+        "settings_title": "Settings",
+        "theme": "Theme",
+        "theme_dark_label": "Dark",
+        "theme_light_label": "Light",
+        "theme_system_label": "System",
+        "lang": "Language",
+        "lang_ru": "Русский",
+        "lang_en": "English",
+        "cache_folder": "Cache folder (installers)",
+        "choose_folder": "Choose folder…",
+        "default": "Default",
+        "choose_cache": "Choose cache folder",
+        "create_folder_fail": "Could not create the folder.",
+        "about": "About",
+        "about_text": (
+            "{app} {ver}\n\n"
+            "Download and install popular programs\n"
+            "straight from their official websites.\n\n"
+            "The app is built as a standalone exe\n"
+            "and does not require Python on the target PC."
+        ),
+        "close": "Close",
+    },
+}
+
+
+# Описания программ для тултипов (ключ = имя программы из PROGRAMS)
+PROGRAM_DESC = {
+    "ru": {
+        "Telegram": "Мессенджер и облачный сервис обмена сообщениями.",
+        "Google Chrome": "Быстрый и безопасный браузер от Google.",
+        "Visual Studio Code": "Лёгкий, но мощный редактор кода от Microsoft.",
+        "Discord": "Голосовые и текстовые чаты для сообществ и геймеров.",
+        "Steam": "Платформа для покупки, запуска и общения в играх.",
+        "7-Zip": "Бесплатный архиватор со сжатием большинства форматов.",
+        "qBittorrent": "Быстрый и свободный BitTorrent-клиент.",
+        "Яндекс Браузер": "Браузер от Яндекса с голосовым ассистентом Алиса.",
+        "Яндекс Музыка": "Музыкальный стриминговый сервис Яндекса.",
+        "NVIDIA App": "Настройка драйверов и оптимизация игр на GeForce.",
+        "Happ": "Утилита для работы с онлайн-прокси и приватностью.",
+        "Behringer 2902 Driver": "Драйвер аудиоинтерфейса Behringer U-Phoria UM2.",
+        "OBS Studio": "Бесплатная программа для записи и стриминга экрана.",
+        "ArtCraft": "Лаунчер для игры ArtCraft с автообновлением.",
+        "INCY": "Установщик INCY для Windows с GitHub (INCY-DEV).",
+    },
+    "en": {
+        "Telegram": "Messenger and cloud messaging service.",
+        "Google Chrome": "Fast and secure browser by Google.",
+        "Visual Studio Code": "Lightweight yet powerful code editor by Microsoft.",
+        "Discord": "Voice and text chats for communities and gamers.",
+        "Steam": "Platform for buying, launching and chatting in games.",
+        "7-Zip": "Free file archiver supporting most formats.",
+        "qBittorrent": "Fast and free BitTorrent client.",
+        "Яндекс Браузер": "Yandex browser with Alisa voice assistant.",
+        "Яндекс Музыка": "Yandex music streaming service.",
+        "NVIDIA App": "Driver setup and game optimization for GeForce.",
+        "Happ": "Utility for online proxy and privacy.",
+        "Behringer 2902 Driver": "Audio interface driver for Behringer U-Phoria UM2.",
+        "OBS Studio": "Free software for screen recording and streaming.",
+        "ArtCraft": "Launcher for the ArtCraft game with auto-update.",
+        "INCY": "INCY installer for Windows from GitHub (INCY-DEV).",
+    },
+}
+
+
+_CURRENT_LANG = "ru"   # кэш активного языка, обновляется при старте/смене в настройках
+
+
+def _lang_strings():
+    """Возвращает словарь строк для текущего языка (по умолчанию русский)."""
+    return LANG_STR.get(_CURRENT_LANG, LANG_STR["ru"])
+
+
+def _set_lang(lang):
+    """Устанавливает активный язык для локализации."""
+    global _CURRENT_LANG
+    if lang in LANG_STR:
+        _CURRENT_LANG = lang
+    return _CURRENT_LANG
+
+
+def _t(key, **kwargs):
+    """Возвращает локализованную строку; подставляет {kwargs} через format.
+
+    Ключи берутся из активного языка (_CURRENT_LANG). Если переданные
+    kwargs не известны, возвращается оригинальная строка без подстановки.
+    """
+    s = _lang_strings().get(key, key)
+    if kwargs:
+        try:
+            return s.format(**kwargs)
+        except Exception:
+            return s
+    return s
+
 BASE_DIR = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.path.join(BASE_DIR, "cache")
 
@@ -101,7 +362,7 @@ DEFAULT_CACHE = os.path.join(BASE_DIR, "cache")
 
 def _load_config():
     """Загружает настройки из config.json рядом с exe (или возвращает значения по умолчанию)."""
-    defaults = {"theme": "dark", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": ""}
+    defaults = {"theme": "dark", "lang": "ru", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": ""}
     try:
         if os.path.exists(CONFIG_FILE):
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -280,24 +541,8 @@ def _file_exists_in_roots(rel):
 
 
 def _build_descriptions():
-    """Возвращает словарь: имя программы -> краткое описание (для тултипа)."""
-    return {
-        "Telegram": "Мессенджер и облачный сервис обмена сообщениями.",
-        "Google Chrome": "Быстрый и безопасный браузер от Google.",
-        "Visual Studio Code": "Лёгкий, но мощный редактор кода от Microsoft.",
-        "Discord": "Голосовые и текстовые чаты для сообществ и геймеров.",
-        "Steam": "Платформа для покупки, запуска и общения в играх.",
-        "7-Zip": "Бесплатный архиватор со сжатием большинства форматов.",
-        "qBittorrent": "Быстрый и свободный BitTorrent-клиент.",
-        "Яндекс Браузер": "Браузер от Яндекса с голосовым ассистентом Алиса.",
-        "Яндекс Музыка": "Музыкальный стриминговый сервис Яндекса.",
-        "NVIDIA App": "Настройка драйверов и оптимизация игр на GeForce.",
-        "Happ": "Утилита для работы с онлайн-прокси и приватностью.",
-        "Behringer 2902 Driver": "Драйвер аудиоинтерфейса Behringer U-Phoria UM2.",
-        "OBS Studio": "Бесплатная программа для записи и стриминга экрана.",
-        "ArtCraft": "Лаунчер для игры ArtCraft с автообновлением.",
-        "INCY": "Установщик INCY для Windows с GitHub (INCY-DEV).",
-    }
+    """Возвращает словарь: имя программы -> локализованное описание (для тултипа)."""
+    return dict(PROGRAM_DESC.get(_CURRENT_LANG, PROGRAM_DESC["ru"]))
 
 
 def _size_for_row(row, cache_dir):
@@ -327,6 +572,8 @@ class InstallCenter(tk.Tk):
     def __init__(self):
         super().__init__()
         self.config = _load_config()
+        _set_lang(self.config.get("lang", "ru"))
+        self.lang = self.config.get("lang", "ru")
         self.title(APP_NAME)
         self.minsize(680, 500)
         saved_geom = self.config.get("geometry") or "820x640"
@@ -510,12 +757,12 @@ class InstallCenter(tk.Tk):
                                   bg=self.C("panel"), anchor="w")
         self.title_lbl.pack(fill="x")
 
-        self.subtitle_lbl = tk.Label(titlebox, text="Программы напрямую с официальных сайтов",
+        self.subtitle_lbl = tk.Label(titlebox, text=_t("subtitle"),
                                      font=("Segoe UI", 9),
                                      bg=self.C("panel"), anchor="w")
         self.subtitle_lbl.pack(fill="x")
 
-        self.theme_btn = tk.Button(self.header, text="🌙 Тёмная", command=self.toggle_theme,
+        self.theme_btn = tk.Button(self.header, text=_t("theme_dark"), command=self.toggle_theme,
                                    font=("Segoe UI", 9), relief="flat", cursor="hand2",
                                    padx=10, pady=4)
         self.theme_btn.pack(side="right", padx=14)
@@ -527,7 +774,7 @@ class InstallCenter(tk.Tk):
                 self._settings_icon_img = ImageTk.PhotoImage(sicon)
             except Exception:
                 self._settings_icon_img = None
-        self.settings_btn = tk.Button(self.header, text=" Настройки", command=self.open_settings,
+        self.settings_btn = tk.Button(self.header, text=_t("settings"), command=self.open_settings,
                                       font=("Segoe UI", 9), relief="flat", cursor="hand2",
                                       padx=10, pady=4)
         if self._settings_icon_img is not None:
@@ -538,7 +785,7 @@ class InstallCenter(tk.Tk):
         self.settings_btn.pack(side="right")
 
         # --- Кнопка «Справка» ---
-        self.help_btn = tk.Button(self.header, text="❓ Справка", command=self.open_help,
+        self.help_btn = tk.Button(self.header, text=_t("help"), command=self.open_help,
                                   font=("Segoe UI", 9), relief="flat", cursor="hand2",
                                   padx=10, pady=4)
         self.help_btn.pack(side="right", padx=(0, 8))
@@ -558,17 +805,17 @@ class InstallCenter(tk.Tk):
         self.actions = tk.Frame(self, bd=0)
         self.actions.pack(fill="x", padx=16, pady=(10, 6))
 
-        self.sel_label = tk.Label(self.actions, text="Выбрано: 0",
+        self.sel_label = tk.Label(self.actions, text=_t("select_count", n=0),
                                   font=("Segoe UI", 10, "bold"))
         self.sel_label.pack(side="left")
 
-        for txt, cmd in (("Выбрать все", lambda: self.set_all(True)),
-                         ("Снять все", lambda: self.set_all(False))):
-            tk.Button(self.actions, text=txt, command=cmd,
+        for txt_key, cmd in (("select_all", lambda: self.set_all(True)),
+                             ("deselect_all", lambda: self.set_all(False))):
+            tk.Button(self.actions, text=_t(txt_key), command=cmd,
                       font=("Segoe UI", 9), relief="flat", cursor="hand2",
                       padx=12, pady=5).pack(side="right", padx=4)
 
-        self.clear_btn = tk.Button(self.actions, text="🗑 Очистить кэш",
+        self.clear_btn = tk.Button(self.actions, text=_t("clear_cache"),
                                    command=self.clear_cache,
                                    font=("Segoe UI", 9), relief="flat", cursor="hand2",
                                    padx=10, pady=5)
@@ -576,14 +823,14 @@ class InstallCenter(tk.Tk):
 
         self.auto_clear_var = tk.BooleanVar(value=False)
         self.auto_clear_chk = tk.Checkbutton(
-            self.actions, text="Удалять после установки", variable=self.auto_clear_var,
+            self.actions, text=_t("delete_after_install"), variable=self.auto_clear_var,
             font=("Segoe UI", 9), relief="flat", cursor="hand2",
             onvalue=True, offvalue=False, bd=0, highlightthickness=0,
             activebackground=self.C("card"),
         )
         self.auto_clear_chk.pack(side="right", padx=(0, 8))
 
-        self.list_header = tk.Label(self, text="ДОСТУПНЫЕ ПРОГРАММЫ",
+        self.list_header = tk.Label(self, text=_t("available_header"),
                                     font=("Segoe UI", 9, "bold"),
                                     anchor="w", padx=18)
         self.list_header.pack(fill="x")
@@ -598,9 +845,9 @@ class InstallCenter(tk.Tk):
             show="headings",
             selectmode="none",
         )
-        self.tree.heading("name", text="Программа")
-        self.tree.heading("size", text="Размер")
-        self.tree.heading("status", text="Статус")
+        self.tree.heading("name", text=_t("col_program"))
+        self.tree.heading("size", text=_t("col_size"))
+        self.tree.heading("status", text=_t("col_status"))
         self.tree.column("name", width=330, anchor="w")
         self.tree.column("size", width=110, anchor="center")
         self.tree.column("status", width=210, anchor="w")
@@ -619,12 +866,12 @@ class InstallCenter(tk.Tk):
         self.source_card.pack(fill="x", padx=16, pady=(0, 4))
 
         self.source_lbl = tk.Label(
-            self.source_card, text="Выберите программу, чтобы увидеть источник или действие.",
+            self.source_card, text=_t("source_hint"),
             font=("Segoe UI", 9), justify="left", anchor="w", wraplength=680,
         )
         self.source_lbl.pack(side="left", fill="x", expand=True, padx=(10, 6), pady=6)
 
-        self.source_btn = tk.Button(self.source_card, text="Открыть сайт ↗",
+        self.source_btn = tk.Button(self.source_card, text=_t("open_site"),
                                     command=self.open_source,
                                     font=("Segoe UI", 9), relief="flat", cursor="hand2",
                                     padx=10, pady=4)
@@ -638,7 +885,7 @@ class InstallCenter(tk.Tk):
             self.install_icon = None
 
         self.install_btn = tk.Button(
-            self, text="  Скачать и установить выбранное", command=self.run_selected,
+            self, text=_t("install_btn"), command=self.run_selected,
             font=("Segoe UI", 12, "bold"), relief="flat", cursor="hand2",
             pady=12, compound="left",
         )
@@ -653,7 +900,7 @@ class InstallCenter(tk.Tk):
                            font=("Consolas", 9), padx=10, pady=6)
         self.log.pack(fill="both", expand=False, padx=16, pady=(0, 4))
 
-        self.status_lbl = tk.Label(self, text="Готово.", font=("Segoe UI", 9),
+        self.status_lbl = tk.Label(self, text=_t("ready"), font=("Segoe UI", 9),
                                    anchor="w", padx=16, pady=4)
         self.status_lbl.pack(fill="x", side="bottom")
 
@@ -688,13 +935,13 @@ class InstallCenter(tk.Tk):
         self.theme = "light" if _resolve_theme(self.theme) == "dark" else "dark"
         self.config["theme"] = self.theme
         _save_config(self.config)
-        self.theme_btn.configure(text="🌙 Тёмная" if self.theme == "light" else "☀️ Светлая")
+        self.theme_btn.configure(text=_t("theme_dark" if self.theme == "light" else "theme_light"))
         self._apply_theme()
 
     def refresh_list(self):
         self._clear_tree()
         if not self.rows:
-            self.status_lbl.configure(text="Список пуст.")
+            self.status_lbl.configure(text=_t("empty_list"))
             return
 
         # вычисляем известные размеры для всех
@@ -704,7 +951,7 @@ class InstallCenter(tk.Tk):
             self._sizes[name] = sz if sz is not None else self._sizes.get(name)
         # заполняем таблицу
         self._rebuild_rows()
-        self.status_lbl.configure(text=f"Доступно программ: {len(self.rows)}")
+        self.status_lbl.configure(text=_t("available_count", n=len(self.rows)))
         self._update_source(None)
         # в фоне пробуем узнать размеры для тех, где он ещё неизвестен
         self._fetch_remote_sizes()
@@ -758,17 +1005,17 @@ class InstallCenter(tk.Tk):
         if mode in ("download", "local_install") and filename:
             try:
                 if os.path.isfile(resource_path(filename)):
-                    parts.append("В наличии")
+                    parts.append(_t("status_in_stock"))
             except Exception:
                 pass
         elif filename and os.path.isfile(os.path.join(self.cache_dir, filename)):
-            parts.append("✓ Скачан")
+            parts.append(_t("status_downloaded"))
         else:
-            parts.append("—")
+            parts.append(_t("status_dash"))
         # --- признак установленности на ПК ---
         inst = self._is_program_installed(name)
         if inst is not None:
-            parts.append("Установлено" if inst else "Не установлено")
+            parts.append(_t("status_installed" if inst else "status_not_installed"))
         return " · ".join(parts)
 
     def _is_program_installed(self, name):
@@ -947,13 +1194,13 @@ class InstallCenter(tk.Tk):
         if desc:
             lines.append(desc)
         lines.append("")
-        lines.append(f"Размер: {size}")
+        lines.append(_t("size_label", size=size))
         if mode == "download":
-            lines.append("Действие: копирование в «Загрузки»")
+            lines.append(_t("action_download_copy"))
         elif mode == "local_install":
-            lines.append("Действие: встроенный установщик")
+            lines.append(_t("action_local_install"))
         else:
-            lines.append("Действие: скачивание и установка")
+            lines.append(_t("action_download_install"))
         self._show_tooltip("\n".join(lines))
 
     def _show_tooltip(self, text):
@@ -1011,28 +1258,28 @@ class InstallCenter(tk.Tk):
         else:
             self.selected.add(name)
         self._refresh_colors()
-        self.sel_label.configure(text=f"Выбрано: {len(self.selected)}")
+        self.sel_label.configure(text=_t("select_count", n=len(self.selected)))
         self._update_source((name, ref, src, mode, site))
 
     def _update_source(self, row):
         if not row:
-            self.source_lbl.configure(text="Выберите программу, чтобы увидеть источник или действие.")
+            self.source_lbl.configure(text=_t("source_hint"))
             self.source_btn.configure(state="disabled")
             self._current_source_url = None
             return
         name, ref, src, mode, site = row
         if mode == "download":
             self._current_source_url = None
-            self.source_lbl.configure(text=f"{name} · {src}\nПри установке файл будет скопирован в папку «Загрузки».")
+            self.source_lbl.configure(text=_t("src_download_copy", name=name, src=src))
             self.source_btn.configure(state="disabled")
             return
         if mode == "local_install":
             self._current_source_url = None
-            self.source_lbl.configure(text=f"{name}\nВстроенный установщик запускается из программы.")
+            self.source_lbl.configure(text=_t("src_local_install", name=name))
             self.source_btn.configure(state="disabled")
             return
         self._current_source_url = site
-        self.source_lbl.configure(text=f"Источник: {name}\nОфициальный сайт: {site}")
+        self.source_lbl.configure(text=_t("src_official", name=name, site=site))
         self.source_btn.configure(state="normal")
 
     def open_source(self):
@@ -1042,13 +1289,13 @@ class InstallCenter(tk.Tk):
             import webbrowser
             webbrowser.open(self._current_source_url)
         except Exception as e:
-            self._log(f"Не удалось открыть сайт: {e}")
+            self._log(_t("open_site_fail", e=e))
 
     # ---------- Справка ----------
     def open_help(self):
         """Открывает окно справки с полезной информацией."""
         win = tk.Toplevel(self)
-        win.title("Справка — " + APP_NAME)
+        win.title(_t("help_title") + " — " + APP_NAME)
         if getattr(self, "_settings_title_icon", None) is not None:
             try:
                 win.iconphoto(True, self._settings_title_icon)
@@ -1083,19 +1330,10 @@ class InstallCenter(tk.Tk):
         body = tk.Frame(win, bg=p["bg"])
         body.pack(fill="both", expand=True, padx=20, pady=(16, 8))
 
-        tk.Label(body, text="Справка", font=("Segoe UI", 14, "bold"),
+        tk.Label(body, text=_t("help_title"), font=("Segoe UI", 14, "bold"),
                  bg=p["bg"], fg=p["fg"]).pack(anchor="w", pady=(0, 8))
 
-        help_text = (
-            "Install Center скачивает программы напрямую с их официальных веб-сайтов.\n"
-            "Для некоторых сервисов может потребоваться доступ к зарубежным серверам.\n\n"
-            "⚠️  Для загрузки Telegram и Discord может потребоваться "
-            "подключение к VPN — эти сервисы могут быть недоступны напрямую из вашего региона.\n\n"
-            "Если скачивание не начинается, проверьте:\n"
-            "• подключение к интернету;\n"
-            "• работу VPN (при необходимости);\n"
-            "• настройки антивируса и файрвола.\n"
-        )
+        help_text = _t("help_text")
         help_lbl = tk.Label(body, text=help_text, bg=p["card"], fg=p["fg"],
                             font=("Segoe UI", 10), justify="left", anchor="nw",
                             wraplength=460, padx=14, pady=12)
@@ -1111,7 +1349,7 @@ class InstallCenter(tk.Tk):
 
         win.bind("<Configure>", adapt_wrap)
 
-        tk.Button(body, text="Закрыть", command=on_help_close,
+        tk.Button(body, text=_t("help_close"), command=on_help_close,
                   font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
                   bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
                   activeforeground=p["accent_fg"]).pack(pady=(14, 4))
@@ -1120,9 +1358,9 @@ class InstallCenter(tk.Tk):
 
     # ---------- Настройки ----------
     def open_settings(self):
-        """Открывает окно настроек с разделами: Тема, Кэш, О программе."""
+        """Открывает окно настроек с разделами: Тема, Язык, Кэш, О программе."""
         win = tk.Toplevel(self)
-        win.title("Настройки — " + APP_NAME)
+        win.title(_t("settings_title") + " — " + APP_NAME)
         if getattr(self, "_settings_title_icon", None) is not None:
             try:
                 win.iconphoto(True, self._settings_title_icon)
@@ -1160,13 +1398,14 @@ class InstallCenter(tk.Tk):
         body.pack(fill="both", expand=True, padx=16, pady=(14, 8))
         body.rowconfigure(0, weight=0)   # Тема
         body.rowconfigure(1, weight=0)   # разделитель
-        body.rowconfigure(2, weight=0)   # Заголовок Кэш
-        body.rowconfigure(3, weight=0)   # cache_lbl
-        body.rowconfigure(4, weight=0)   # кнопки кэша
-        body.rowconfigure(5, weight=0)   # разделитель
-        body.rowconfigure(6, weight=0)   # Заголовок О программе
-        body.rowconfigure(7, weight=1)   # about_lbl (растёт)
-        body.rowconfigure(8, weight=0)   # Закрыть
+        body.rowconfigure(2, weight=0)   # Язык
+        body.rowconfigure(3, weight=0)   # Заголовок Кэш
+        body.rowconfigure(4, weight=0)   # cache_lbl
+        body.rowconfigure(5, weight=0)   # кнопки кэша
+        body.rowconfigure(6, weight=0)   # разделитель
+        body.rowconfigure(7, weight=0)   # Заголовок О программе
+        body.rowconfigure(8, weight=1)   # about_lbl (растёт)
+        body.rowconfigure(9, weight=0)   # Закрыть
         body.columnconfigure(0, weight=1)
 
         # --- Тема ---
@@ -1174,12 +1413,13 @@ class InstallCenter(tk.Tk):
         theme_box.grid(row=0, column=0, sticky="ew")
         theme_box.columnconfigure(0, weight=0)
         theme_box.columnconfigure(1, weight=1)
-        tk.Label(theme_box, text="Тема", font=("Segoe UI", 12, "bold"),
+        tk.Label(theme_box, text=_t("theme"), font=("Segoe UI", 12, "bold"),
                  bg=p["bg"], fg=p["fg"]).grid(row=0, column=0, sticky="w", padx=(2, 14))
         theme_var = tk.StringVar(value=self.theme)
         radios = tk.Frame(theme_box, bg=p["bg"])
         radios.grid(row=0, column=1, sticky="w")
-        for val, label in (("dark", "Тёмная"), ("light", "Светлая"), ("system", "Как в системе")):
+        for val, label in (("dark", _t("theme_dark_label")), ("light", _t("theme_light_label")),
+                           ("system", _t("theme_system_label"))):
             tk.Radiobutton(radios, text=label, variable=theme_var, value=val,
                            bg=p["bg"], fg=p["fg"], selectcolor=p["card"],
                            activebackground=p["bg"], activeforeground=p["fg"],
@@ -1188,65 +1428,75 @@ class InstallCenter(tk.Tk):
         tk.Frame(body, bg=p["border"], height=1).grid(
             row=1, column=0, sticky="ew", pady=(10, 4))
 
+        # --- Язык ---
+        lang_box = tk.Frame(body, bg=p["bg"])
+        lang_box.grid(row=2, column=0, sticky="ew", pady=(4, 0))
+        lang_box.columnconfigure(0, weight=0)
+        lang_box.columnconfigure(1, weight=1)
+        tk.Label(lang_box, text=_t("lang"), font=("Segoe UI", 12, "bold"),
+                 bg=p["bg"], fg=p["fg"]).grid(row=0, column=0, sticky="w", padx=(2, 14))
+        lang_var = tk.StringVar(value=self.lang)
+        lang_radios = tk.Frame(lang_box, bg=p["bg"])
+        lang_radios.grid(row=0, column=1, sticky="w")
+        for val, label in (("ru", _t("lang_ru")), ("en", _t("lang_en"))):
+            tk.Radiobutton(lang_radios, text=label, variable=lang_var, value=val,
+                           bg=p["bg"], fg=p["fg"], selectcolor=p["card"],
+                           activebackground=p["bg"], activeforeground=p["fg"],
+                           font=("Segoe UI", 10)).pack(side="left", padx=(0, 12))
+
         # --- Кэш ---
-        tk.Label(body, text="Папка кэша (установщики)", font=("Segoe UI", 12, "bold"),
-                 bg=p["bg"], fg=p["fg"]).grid(row=2, column=0, sticky="w", padx=2, pady=(6, 2))
+        tk.Label(body, text=_t("cache_folder"), font=("Segoe UI", 12, "bold"),
+                 bg=p["bg"], fg=p["fg"]).grid(row=3, column=0, sticky="w", padx=2, pady=(6, 2))
         cache_lbl = tk.Label(body, text=self.cache_dir, bg=p["card"], fg=p["fg"],
                              font=("Segoe UI", 9), anchor="w", justify="left",
                              wraplength=400)
-        cache_lbl.grid(row=3, column=0, sticky="ew", pady=2)
+        cache_lbl.grid(row=4, column=0, sticky="ew", pady=2)
 
         def choose_cache():
-            d = filedialog.askdirectory(title="Выберите папку для кэша",
+            d = filedialog.askdirectory(title=_t("choose_cache"),
                                         initialdir=self.cache_dir)
             if d:
                 try:
                     os.makedirs(d, exist_ok=True)
                 except Exception:
-                    messagebox.showerror(APP_NAME, "Не удалось создать папку.",
+                    messagebox.showerror(APP_NAME, _t("create_folder_fail"),
                                          parent=win)
                     return
                 self.cache_dir = d
                 self.config["cache_dir"] = d
                 _save_config(self.config)
                 cache_lbl.configure(text=d)
-                self._log(f"Папка кэша изменена: {d}")
+                self._log(_t("cache_changed", d=d))
 
         def reset_cache():
             self.cache_dir = DEFAULT_CACHE
             self.config["cache_dir"] = DEFAULT_CACHE
             _save_config(self.config)
             cache_lbl.configure(text=DEFAULT_CACHE)
-            self._log("Папка кэша сброшена.")
+            self._log(_t("cache_reset"))
 
         btns_cache = tk.Frame(body, bg=p["bg"])
-        btns_cache.grid(row=4, column=0, sticky="w", pady=(4, 2))
-        tk.Button(btns_cache, text="Выбрать папку…", command=choose_cache,
+        btns_cache.grid(row=5, column=0, sticky="w", pady=(4, 2))
+        tk.Button(btns_cache, text=_t("choose_folder"), command=choose_cache,
                   font=("Segoe UI", 9), relief="flat", cursor="hand2",
                   bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
                   activeforeground=p["fg"]).pack(side="left", padx=(0, 6))
-        tk.Button(btns_cache, text="По умолчанию", command=reset_cache,
+        tk.Button(btns_cache, text=_t("default"), command=reset_cache,
                   font=("Segoe UI", 9), relief="flat", cursor="hand2",
                   bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
                   activeforeground=p["fg"]).pack(side="left")
 
         tk.Frame(body, bg=p["border"], height=1).grid(
-            row=5, column=0, sticky="ew", pady=(8, 4))
+            row=6, column=0, sticky="ew", pady=(8, 4))
 
         # --- О программе ---
-        tk.Label(body, text="О программе", font=("Segoe UI", 12, "bold"),
-                 bg=p["bg"], fg=p["fg"]).grid(row=6, column=0, sticky="w", padx=2, pady=(6, 2))
-        about_text = (
-            f"{APP_NAME} {APP_VERSION}\n\n"
-            "Загрузка и установка популярных программ\n"
-            "напрямую с их официальных сайтов.\n\n"
-            "Приложение собирается в автономный exe\n"
-            "и не требует установки Python на целевой ПК."
-        )
+        tk.Label(body, text=_t("about"), font=("Segoe UI", 12, "bold"),
+                 bg=p["bg"], fg=p["fg"]).grid(row=7, column=0, sticky="w", padx=2, pady=(6, 2))
+        about_text = _t("about_text", app=APP_NAME, ver=APP_VERSION)
         about_lbl = tk.Label(body, text=about_text, bg=p["card"], fg=p["fg"],
                              font=("Segoe UI", 9), justify="left", anchor="nw",
                              wraplength=400, padx=12, pady=10)
-        about_lbl.grid(row=7, column=0, sticky="nsew")
+        about_lbl.grid(row=8, column=0, sticky="nsew")
 
         # адаптивный перенос текста под ширину окна
         def adapt_wrap(event):
@@ -1260,10 +1510,10 @@ class InstallCenter(tk.Tk):
 
         win.bind("<Configure>", adapt_wrap)
 
-        tk.Button(body, text="Закрыть", command=on_settings_close,
+        tk.Button(body, text=_t("close"), command=on_settings_close,
                   font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
                   bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
-                  activeforeground=p["accent_fg"]).grid(row=8, column=0, pady=(14, 6))
+                  activeforeground=p["accent_fg"]).grid(row=9, column=0, pady=(14, 6))
 
         def apply_theme_setting():
             new_theme = theme_var.get()
@@ -1288,7 +1538,7 @@ class InstallCenter(tk.Tk):
                     elif isinstance(widget, tk.Radiobutton):
                         widget.configure(bg=p2["bg"], fg=p2["fg"], selectcolor=p2["card"])
                     elif isinstance(widget, tk.Button) and widget.cget("text") not in (
-                            "Закрыть",):
+                            _t("close"),):
                         widget.configure(bg=p2["card"], fg=p2["fg"],
                                          activebackground=p2["sel_bg"],
                                          activeforeground=p2["fg"])
@@ -1301,11 +1551,35 @@ class InstallCenter(tk.Tk):
             for c in win.winfo_children():
                 recolor(c)
 
+        def apply_lang_setting():
+            new_lang = lang_var.get()
+            if new_lang == self.lang:
+                return
+            self.lang = new_lang
+            self.config["lang"] = new_lang
+            _save_config(self.config)
+            _set_lang(new_lang)
+            # перестраиваем интерфейс для нового языка (заголовки, кнопки, описания)
+            try:
+                for w in list(self.winfo_children()):
+                    # не трогаем дочерние окна (напр. незакрытое окно настроек)
+                    if isinstance(w, tk.Toplevel):
+                        continue
+                    w.destroy()
+            except Exception:
+                pass
+            self._descriptions = _build_descriptions()
+            self._build_ui()
+            self._apply_theme()
+            self.refresh_list()
+
+        lang_var.trace_add("write", lambda *a: apply_lang_setting())
+
         theme_var.trace_add("write", lambda *a: apply_theme_setting())
         win.wait_window()
 
     def _theme_btn_label(self):
-        return "🌙 Тёмная" if _resolve_theme(self.theme) == "dark" else "☀️ Светлая"
+        return _t("theme_dark" if _resolve_theme(self.theme) == "dark" else "theme_light")
 
     def _make_download_icon(self, size, color):
         """Рисует белую стрелку вниз с подложкой (иконка 'скачать'/'установить')."""
@@ -1330,39 +1604,39 @@ class InstallCenter(tk.Tk):
         else:
             self.selected = set()
         self._refresh_colors()
-        self.sel_label.configure(text=f"Выбрано: {len(self.selected)}")
+        self.sel_label.configure(text=_t("select_count", n=len(self.selected)))
 
     def clear_cache(self):
         if not os.path.isdir(self.cache_dir):
-            self._set_status("Кэш пуст — удалять нечего.")
+            self._set_status(_t("cache_clear_empty"))
             return
         try:
             entries = os.listdir(self.cache_dir)
             if not entries:
-                self._set_status("Кэш пуст — удалять нечего.")
+                self._set_status(_t("cache_clear_empty"))
                 return
             ok = messagebox.askyesno(
                 APP_NAME,
-                f"Удалить скачанные установщики из кэша?\n\nПапка: {self.cache_dir}\nФайлов: {len(entries)}"
+                _t("cache_clear_ask", dir=self.cache_dir, n=len(entries))
             )
             if not ok:
                 return
             shutil.rmtree(self.cache_dir, ignore_errors=True)
             os.makedirs(self.cache_dir, exist_ok=True)
-            self._set_status("Кэш очищен.")
-            self._log(f"Очищен кэш: {self.cache_dir}")
+            self._set_status(_t("cache_cleared"))
+            self._log(_t("cache_cleared") + f": {self.cache_dir}")
             self._reset_sizes_and_status()
         except Exception as e:
-            self._set_status(f"Не удалось прочитать кэш: {e}")
+            self._set_status(_t("cache_read_fail", e=e))
 
     def _clear_cache_silent(self):
         try:
             shutil.rmtree(self.cache_dir, ignore_errors=True)
             os.makedirs(self.cache_dir, exist_ok=True)
-            self._log("Кэш установщиков удалён после установки.")
+            self._log(_t("cache_del_after"))
             self._reset_sizes_and_status()
         except Exception as e:
-            self._log(f"Не удалось очистить кэш: {e}")
+            self._log(_t("cache_clear_fail", e=e))
 
     def _reset_sizes_and_status(self):
         """После изменения кэша пересчитываем размеры и статусы в таблице."""
@@ -1382,16 +1656,15 @@ class InstallCenter(tk.Tk):
 
     def run_selected(self):
         if not self.selected:
-            messagebox.showinfo(APP_NAME, "Не выбрано ни одной программы.")
+            messagebox.showinfo(APP_NAME, _t("none_selected"))
             return
         if self.running:
-            messagebox.showwarning(APP_NAME, "Операция уже выполняется. Дождитесь завершения.")
+            messagebox.showwarning(APP_NAME, _t("busy"))
             return
 
         confirm = messagebox.askyesno(
             APP_NAME,
-            f"Скачать и установить {len(self.selected)} программ?\n\n"
-            "Каждая будет скачана с официального сайта и запущена по очереди."
+            _t("confirm_run", n=len(self.selected))
         )
         if not confirm:
             return
@@ -1405,46 +1678,47 @@ class InstallCenter(tk.Tk):
         def bg_worker():
             try:
                 for i, (name, ref, filename, mode, _src, _site) in enumerate(items):
-                    self.after(0, self._log, f"=== [{i + 1}/{total}] {name} ===")
+                    self.after(0, self._log, _t("log_start", i=i + 1, total=total, name=name))
                     if mode == "download":
                         src_path = resource_path(filename)
                         os.makedirs(_DOWNLOADS_DIR, exist_ok=True)
                         dest = os.path.join(_DOWNLOADS_DIR, filename)
-                        self.after(0, self._set_status, f"Копирование: {name} ({i + 1}/{total})")
+                        self.after(0, self._set_status, _t("log_copying", name=name, i=i + 1, total=total))
                         shutil.copy2(src_path, dest)
-                        self.after(0, self._log, f"Скопировано в Загрузки: {dest}")
+                        self.after(0, self._log, _t("log_copied_dl", dest=dest))
                         self.after(0, self._refresh_downloaded, (name, dest))
                         continue
 
                     if mode == "local_install":
                         src_path = resource_path(filename)
                         self.after(0, self._set_status,
-                                   f"Запуск установки (встроенный файл): {name} ({i + 1}/{total})")
-                        self.after(0, self._log, f"Установщик: {src_path}")
+                                   _t("status_start_local", name=name, i=i + 1, total=total))
+                        self.after(0, self._log, _t("log_installer", path=src_path))
                         run_elevated(src_path)
                         continue
 
-                    self.after(0, self._set_status, f"Скачивание: {name} ({i + 1}/{total})")
+                    self.after(0, self._set_status, _t("status_downloading", name=name, i=i + 1, total=total))
 
                     def make_progress(idx, name, self):
                         def cb(fraction):
                             self.after(0, self._set_status,
-                                       f"Скачивание: {name} ({idx + fraction:.0%})")
+                                       _t("status_download_pct", name=name,
+                                          pct=f"{idx + fraction:.0%}"))
                         return cb
 
                     path = download(ref, self.cache_dir, filename,
                                     progress=make_progress(i, name, self))
-                    self.after(0, self._log, f"Скачано: {os.path.basename(path)}")
+                    self.after(0, self._log, _t("log_downloaded", file=os.path.basename(path)))
                     self.after(0, self._refresh_downloaded, (name, path))
-                    self.after(0, self._set_status, f"Запуск установки: {name}")
+                    self.after(0, self._set_status, _t("status_start_install", name=name))
                     run_elevated(path)
             except Exception as e:
-                self.after(0, self._log, f"Ошибка: {e}")
+                self.after(0, self._log, _t("log_error", e=e))
             finally:
                 if self.auto_clear_var.get():
                     self._clear_cache_silent()
-                self.after(0, self._set_status, "Готово.")
-                self.after(0, self._log, "=== Все выбранные программы обработаны ===")
+                self.after(0, self._set_status, _t("ready"))
+                self.after(0, self._log, _t("log_done_all"))
                 self.running = False
                 self.after(0, lambda: self.install_btn.configure(state="normal"))
 
