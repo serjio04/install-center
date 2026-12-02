@@ -242,6 +242,43 @@ def _text_width(s):
         return len(s) * 8
 
 
+def _all_roots():
+    """Возвращает список корневых папок всех логических дисков (например C:\\, D:\\)."""
+    import string as _string
+    roots = []
+    for d in _string.ascii_uppercase:
+        root = d + ":\\"
+        if os.path.isdir(root):
+            roots.append(root)
+    return roots
+
+
+def _file_exists_in_roots(rel):
+    """Быстро проверяет наличие относительного пути exe в типовых корнях всех дисков.
+
+    Проверяются на каждом логическом диске: корень диска, Program Files,
+    Program Files (x86) и локальная папка пользователя.
+    """
+    if not rel:
+        return False
+    for base in _all_roots():
+        candidates = [
+            os.path.join(base, "Program Files", rel),
+            os.path.join(base, "Program Files (x86)", rel),
+        ]
+        if os.name == "nt":
+            candidates.append(os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), rel))
+        for c in candidates:
+            if not c:
+                continue
+            try:
+                if os.path.isfile(c):
+                    return True
+            except OSError:
+                continue
+    return False
+
+
 def _build_descriptions():
     """Возвращает словарь: имя программы -> краткое описание (для тултипа)."""
     return {
@@ -564,9 +601,9 @@ class InstallCenter(tk.Tk):
         self.tree.heading("name", text="Программа")
         self.tree.heading("size", text="Размер")
         self.tree.heading("status", text="Статус")
-        self.tree.column("name", width=360, anchor="w")
+        self.tree.column("name", width=330, anchor="w")
         self.tree.column("size", width=110, anchor="center")
-        self.tree.column("status", width=130, anchor="center")
+        self.tree.column("status", width=210, anchor="w")
 
         self.vsb = ttk.Scrollbar(self.list_container, orient="vertical",
                                  command=self.tree.yview)
@@ -707,28 +744,79 @@ class InstallCenter(tk.Tk):
             pass
 
     def _install_status(self, row):
-        """Статус в колонке: скачан ли установщик / есть ли файл в папке.
+        """Статус в колонке: скачан ли установщик / есть ли файл в папке + установленность.
 
-        - «В наличии»: файл встроен в приложение (local_install/download).
-        - «✓ Скачан»: установщик скачан и лежит в кэше.
-        - «—»: установщика нет в папке (ещё не скачан).
+        - «В наличии» / «✓ Скачан» / «—» — про установщик.
+        - «· Установлено» / «· Не установлено» — про установку на ПК (если известно).
         """
         try:
             name, ref, filename, mode, _src, _site = row
         except ValueError:
             return ""
-        # встроенные ресурсы всегда доступны
+        parts = []
+        # --- признак наличия установщика ---
         if mode in ("download", "local_install") and filename:
             try:
                 if os.path.isfile(resource_path(filename)):
-                    return "В наличии"
+                    parts.append("В наличии")
             except Exception:
                 pass
-        # установщик по ссылке: проверяем, лежит ли файл в кэше
-        if filename:
-            if os.path.isfile(os.path.join(self.cache_dir, filename)):
-                return "✓ Скачан"
-        return "—"
+        elif filename and os.path.isfile(os.path.join(self.cache_dir, filename)):
+            parts.append("✓ Скачан")
+        else:
+            parts.append("—")
+        # --- признак установленности на ПК ---
+        inst = self._is_program_installed(name)
+        if inst is not None:
+            parts.append("Установлено" if inst else "Не установлено")
+        return " · ".join(parts)
+
+    def _is_program_installed(self, name):
+        """Проверяет, установлена ли программа (по реестру Windows или наличию exe)."""
+        # карта: имя -> (реестровые ключи для проверки, известные пути к exe)
+        checks = {
+            "Telegram": ([r"Software\Telegram Desktop"], [r"Telegram Desktop\Telegram.exe"]),
+            "Google Chrome": ([r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe"],
+                              [r"Google\Chrome\Application\chrome.exe"]),
+            "Visual Studio Code": ([r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Code.exe"],
+                                   [r"Microsoft VS Code\Code.exe",
+                                    r"Programs\Microsoft VS Code\Code.exe"]),
+            "Discord": ([r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Discord"],
+                        [r"Discord\Update.exe",
+                         r"Discord\app-1.0.9205\Discord.exe"]),
+            "Steam": ([r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam"],
+                      [r"Steam\steam.exe"]),
+            "7-Zip": ([r"SOFTWARE\7-Zip"], [r"7-Zip\7zFM.exe"]),
+            "qBittorrent": ([r"SOFTWARE\qBittorrent"], [r"qBittorrent\qbittorrent.exe"]),
+            "Яндекс Браузер": ([r"SOFTWARE\Yandex\YandexBrowser"], []),
+            "Яндекс Музыка": ([r"SOFTWARE\Yandex\YandexMusic"], []),
+            "NVIDIA App": ([r"SOFTWARE\NVIDIA Corporation\NVIDIA app"],
+                           [r"Program Files\NVIDIA Corporation\NVIDIA app\CEF\NVDisplay.Container.exe"]),
+            "Happ": ([r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Happ"], []),
+            "OBS Studio": ([r"SOFTWARE\OBS Studio"], [r"obs-studio\bin\64bit\obs64.exe",
+                                                     r"Programs\obs-studio\bin\64bit\obs64.exe"]),
+            "ArtCraft": ([r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ArtCraft"], []),
+            "Behringer 2902 Driver": ([], [r"Behringer\UM2\Um2.exe"]),
+            "INCY": ([], []),
+        }
+        reg_keys, exe_paths = checks.get(name, ([], []))
+        # 1) реестр
+        import winreg
+        for k in reg_keys:
+            for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+                try:
+                    key = winreg.OpenKey(hive, k)
+                    winreg.CloseKey(key)
+                    return True
+                except OSError:
+                    pass
+        # 2) поиск exe по известным путям во всех типовых корнях на всех дисках
+        for rel in exe_paths:
+            if _file_exists_in_roots(rel):
+                return True
+        if reg_keys or exe_paths:
+            return False
+        return None
 
     def _max_name_width(self):
         """Ширина самого длинного имени (в пикселях) для выравнивания размера справа."""
