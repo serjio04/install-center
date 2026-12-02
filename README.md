@@ -41,7 +41,7 @@
 | Yandex Music | [music.yandex.ru](https://music.yandex.ru) |
 | NVIDIA App | [nvidia.com](https://www.nvidia.com/ru-ru/software/nvidia-app/) |
 | INCY | [github.com/INCY-DEV](https://github.com/INCY-DEV/incy-platforms) |
-| Incy | [github.com/Happ-proxy](https://github.com/Happ-proxy/happ-desktop) |
+| Happ | [github.com/Happ-proxy](https://github.com/Happ-proxy/happ-desktop) |
 | Behringer 2902 Driver | [behringer.com](https://www.behringer.com) |
 | OBS Studio | [obsproject.com](https://obsproject.com) |
 | ArtCraft | [github.com/storytold](https://github.com/storytold/craft-launcher) |
