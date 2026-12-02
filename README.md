@@ -54,6 +54,9 @@
 **⬇️ [Скачать InstallCenter v1.1.0](https://github.com/serjio04/install-center/releases/download/v1.1.0/InstallCenter.exe)**
 — собранный бинарник (≈ 36 МБ, Python 3.13, PyInstaller, `--onefile`).
 
+**⬇️ [Скачать InstallCenter v1.1.1-beta](https://github.com/serjio04/install-center/releases/download/v1.1.1-beta/InstallCenter.exe)**
+— бета-версия (проверка установки на всех дисках ПК).
+
 Также доступен раздел **[Releases](https://github.com/serjio04/install-center/releases)**
 со всеми версиями и историей изменений.
 
