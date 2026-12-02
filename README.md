@@ -36,8 +36,8 @@
 | Steam | [store.steampowered.com](https://store.steampowered.com) |
 | 7-Zip | [7-zip.org](https://www.7-zip.org) |
 | qBittorrent | [qbittorrent.org](https://www.qbittorrent.org) |
-| Яндекс Браузер | [browser.yandex.ru](https://browser.yandex.ru) |
-| Яндекс Музыка | [music.yandex.ru](https://music.yandex.ru) |
+| Yandex Browser | [browser.yandex.ru](https://browser.yandex.ru) |
+| Yandex Music | [music.yandex.ru](https://music.yandex.ru) |
 | NVIDIA App | [nvidia.com](https://www.nvidia.com/ru-ru/software/nvidia-app/) |
 | Happ | [github.com/Happ-proxy](https://github.com/Happ-proxy/happ-desktop) |
 | Behringer 2902 Driver | [behringer.com](https://www.behringer.com) |
