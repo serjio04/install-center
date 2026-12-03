@@ -51,9 +51,6 @@
 Готовая программа для Windows скачивается из **Release** — никакой установки Python
 не требуется. Файл скачивается сразу (кнопкой, а не открывается в браузере).
 
-**⬇️ [Скачать InstallCenter v1.1.0](https://github.com/serjio04/install-center/releases/download/v1.1.0/InstallCenter.exe)**
-— собранный бинарник (≈ 36 МБ, Python 3.13, PyInstaller, `--onefile`).
-
 **⬇️ [Скачать InstallCenter v1.1.1](https://github.com/serjio04/install-center/releases/download/v1.1.1/InstallCenter.exe)**
 — стабильная версия (проверка установки на всех дисках ПК).
 
