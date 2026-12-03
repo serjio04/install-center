@@ -55,7 +55,7 @@ LANG_STR = {
         "action_local_install": "Действие: встроенный установщик",
         "action_download_install": "Действие: скачивание и установка",
         "src_download_copy": "{name} · {src}\nПри установке файл будет скопирован в папку «Загрузки».",
-        "src_local_install": "{name}\nВстроенный установщик запускается из программы.",
+        "src_local_install": "{name}\nВстроенный установщик запускается из программы.\nОфициальный сайт: {site}",
         "src_official": "Источник: {name}\nОфициальный сайт: {site}",
         "open_site_fail": "Не удалось открыть сайт: {e}",
         "cache_clear_empty": "Кэш пуст — удалять нечего.",
@@ -148,7 +148,7 @@ LANG_STR = {
         "action_local_install": "Action: built-in installer",
         "action_download_install": "Action: download and install",
         "src_download_copy": "{name} · {src}\nThe file will be copied to the Downloads folder.",
-        "src_local_install": "{name}\nThe built-in installer runs from the app.",
+        "src_local_install": "{name}\nThe built-in installer runs from the app.\nOfficial website: {site}",
         "src_official": "Source: {name}\nOfficial website: {site}",
         "open_site_fail": "Failed to open website: {e}",
         "cache_clear_empty": "Cache is empty — nothing to delete.",
@@ -565,7 +565,7 @@ def _sort_programs(items):
 
 PROGRAMS = _sort_programs([
     ("Telegram", "https://telegram.org/dl/desktop/win64", "TelegramDesktop.exe", "install", "telegram.org", "https://telegram.org"),
-    ("Google Chrome", "ChromeSetup.exe", "ChromeSetup.exe", "local_install", "google.com/chrome", "https://www.google.com/chrome"),
+    ("Google Chrome", "ChromeSetup.exe", "ChromeSetup.exe", "local_install", "google.com/chrome", "https://www.google.com/intl/ru_ru/chrome/"),
     ("Visual Studio Code", "https://update.code.visualstudio.com/latest/win32-x64-user/stable", "VSCodeSetup.exe", "install", "code.visualstudio.com", "https://code.visualstudio.com"),
     ("Discord", "https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64", "DiscordSetup.exe", "install", "discord.com", "https://discord.com"),
     ("Steam", "https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe", "SteamSetup.exe", "install", "store.steampowered.com", "https://store.steampowered.com"),
@@ -1665,9 +1665,9 @@ class InstallCenter(tk.Tk):
             self.source_btn.configure(state="disabled")
             return
         if mode == "local_install":
-            self._current_source_url = None
-            self.source_lbl.configure(text=_t("src_local_install", name=name))
-            self.source_btn.configure(state="disabled")
+            self._current_source_url = site or None
+            self.source_lbl.configure(text=_t("src_local_install", name=name, site=site))
+            self.source_btn.configure(state=("normal" if site else "disabled"))
             return
         self._current_source_url = site
         self.source_lbl.configure(text=_t("src_official", name=name, site=site))
