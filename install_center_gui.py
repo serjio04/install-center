@@ -18,7 +18,7 @@ from tkinter import ttk, messagebox, filedialog, simpledialog, font as tkfont
 from PIL import Image, ImageTk
 
 APP_NAME = "Install Center"
-APP_VERSION = "1.1.1-beta"
+APP_VERSION = "1.1.1"
 FROZEN = bool(getattr(sys, "frozen", False))
 
 # ------------------------ Локализация (ru / en) ------------------------
