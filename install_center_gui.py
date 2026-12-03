@@ -18,7 +18,7 @@ from tkinter import ttk, messagebox, filedialog, simpledialog, font as tkfont
 from PIL import Image, ImageTk
 
 APP_NAME = "Install Center"
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.1.2-beta"
 FROZEN = bool(getattr(sys, "frozen", False))
 
 # ------------------------ Локализация (ru / en) ------------------------
@@ -115,6 +115,14 @@ LANG_STR = {
             "Приложение собирается в автономный exe\n"
             "и не требует установки Python на целевой ПК."
         ),
+        "updates": "Обновления",
+        "updates_current": "Текущая версия: {ver}",
+        "check_updates": "Проверить обновления",
+        "updates_checking": "Проверяю…",
+        "updates_none": "Обновлений нет — установлена последняя версия.",
+        "updates_available": "Доступна новая версия: {tag}",
+        "updates_error": "Не удалось проверить обновления.",
+        "updates_open": "Открыть релиз",
         "close": "Закрыть",
     },
     "en": {
@@ -208,6 +216,14 @@ LANG_STR = {
             "The app is built as a standalone exe\n"
             "and does not require Python on the target PC."
         ),
+        "updates": "Updates",
+        "updates_current": "Current version: {ver}",
+        "check_updates": "Check for updates",
+        "updates_checking": "Checking…",
+        "updates_none": "No updates — you have the latest version.",
+        "updates_available": "New version available: {tag}",
+        "updates_error": "Could not check for updates.",
+        "updates_open": "Open release",
         "close": "Close",
     },
 }
@@ -720,6 +736,103 @@ def _valid_geometry(s):
     return bool(re.match(r"^\d{2,5}x\d{2,5}([+-]\d{1,5})?([+-]\d{1,5})?$", s.strip()))
 
 
+def _parse_wxh(geom, default_w, default_h):
+    """Достаёт ширину и высоту из строки геометрии; позиция игнорируется."""
+    try:
+        import re
+        m = re.match(r"^\s*(\d{2,5})x(\d{2,5})", str(geom or ""))
+        if m:
+            return int(m.group(1)), int(m.group(2))
+    except Exception:
+        pass
+    return default_w, default_h
+
+
+def _work_area(win):
+    """Рабочая область основного монитора (без панели задач)."""
+    try:
+        import ctypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = [
+                ("left", ctypes.c_long),
+                ("top", ctypes.c_long),
+                ("right", ctypes.c_long),
+                ("bottom", ctypes.c_long),
+            ]
+
+        rect = RECT()
+        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+            if rect.right > rect.left and rect.bottom > rect.top:
+                return rect.left, rect.top, rect.right, rect.bottom
+    except Exception:
+        pass
+    return 0, 0, win.winfo_screenwidth(), win.winfo_screenheight()
+
+
+def _center_geometry(win, width, height):
+    """Геометрия WxH+X+Y: окно по центру рабочей области."""
+    left, top, right, bottom = _work_area(win)
+    width = max(240, min(int(width), right - left))
+    height = max(240, min(int(height), bottom - top))
+    x = left + max(0, (right - left - width) // 2)
+    y = top + max(0, (bottom - top - height) // 2)
+    return "%dx%d+%d+%d" % (width, height, x, y)
+
+
+APP_REPO = "serjio04/install-center"
+RELEASES_API = "https://api.github.com/repos/%s/releases" % APP_REPO
+
+
+def _parse_version(text):
+    """'v1.1.2-beta' -> (1, 1, 2, 0); '1.1.1' -> (1, 1, 1, 1). Иначе None."""
+    try:
+        import re
+        s = str(text or "").strip()
+        m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", s, re.I)
+        if not m:
+            return None
+        beta = 0 if "-" in s else 1
+        return (int(m.group(1)), int(m.group(2)), int(m.group(3)), beta)
+    except Exception:
+        return None
+
+
+def _fetch_releases(timeout=15):
+    """Список релизов GitHub (публичный API, без токена)."""
+    req = urllib.Request(RELEASES_API, headers={
+        "User-Agent": "InstallCenter/" + APP_VERSION,
+        "Accept": "application/vnd.github+json",
+    })
+    with urllib.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _find_update(current_version, releases):
+    """Новейший релиз новее текущей версии: (tag, html_url, asset_url) или None."""
+    cur = _parse_version(current_version)
+    if cur is None:
+        return None
+    best = None
+    for rel in releases or []:
+        if rel.get("draft"):
+            continue
+        tag = rel.get("tag_name") or ""
+        ver = _parse_version(tag)
+        if ver is None or ver <= cur:
+            continue
+        if best is None or ver > best[0]:
+            asset = ""
+            for a in rel.get("assets") or []:
+                if str(a.get("name", "")).lower().endswith(".exe"):
+                    asset = a.get("browser_download_url") or ""
+                    break
+            best = (ver, tag, rel.get("html_url") or "", asset)
+    if not best:
+        return None
+    return best[1], best[2], best[3]
+
+
 def _text_width(s):
     """Приблизительная ширина строки в пикселях (моноширинная оценка по символам)."""
     try:
@@ -801,12 +914,10 @@ class InstallCenter(tk.Tk):
         self.lang = self.config.get("lang", "ru")
         self.title(APP_NAME)
         self.minsize(680, 500)
-        saved_geom = self.config.get("geometry") or "820x640"
-        # применяем сохранённый размер окна (если корректный формат WxH+X+Y)
-        if _valid_geometry(saved_geom):
-            self.geometry(saved_geom)
-        else:
-            self.geometry("820x640")
+        saved_geom = self.config.get("geometry") or ""
+        # размер берём из сохранённого, позицию всегда центрируем на рабочем столе
+        w, h = _parse_wxh(saved_geom, 820, 640)
+        self.geometry(_center_geometry(self, w, h))
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.theme = self.config.get("theme", "dark")
         self.theme_choice = self.theme
@@ -1698,11 +1809,8 @@ class InstallCenter(tk.Tk):
         p = THEMES[cur]
         win.configure(bg=p["bg"])
         win.minsize(460, 420)
-        saved = self.config.get("help_geometry")
-        if _valid_geometry(saved):
-            win.geometry(saved)
-        else:
-            win.geometry("520x540")
+        w, h = _parse_wxh(self.config.get("help_geometry"), 520, 540)
+        win.geometry(_center_geometry(win, w, h))
         win.resizable(True, True)
 
         def on_help_close(ev=None):
@@ -1780,11 +1888,8 @@ class InstallCenter(tk.Tk):
         p = colors()
         win.configure(bg=p["bg"])
         win.minsize(440, 460)
-        saved = self.config.get("settings_geometry")
-        if _valid_geometry(saved):
-            win.geometry(saved)
-        else:
-            win.geometry("500x600")
+        w, h = _parse_wxh(self.config.get("settings_geometry"), 500, 600)
+        win.geometry(_center_geometry(win, w, h))
         win.resizable(True, True)
 
         def on_settings_close(ev=None):
@@ -1886,6 +1991,77 @@ class InstallCenter(tk.Tk):
         _buttons.extend([b1, b2])
         _seps.append(separator())
 
+        # --- Обновления ---
+        section(_t("updates"))
+        upd_info = tk.Label(body, text=_t("updates_current", ver=APP_VERSION),
+                            bg=p["bg"], fg=p["muted"], font=FONTS["small"], anchor="w")
+        upd_info.pack(fill="x", padx=2)
+
+        upd_row = tk.Frame(body, bg=p["bg"])
+        upd_row.pack(fill="x", padx=2, pady=(8, 0))
+
+        upd_check = self._mk_button(upd_row, text=_t("check_updates"),
+                                    style="secondary", padx=12, pady=6)
+        upd_check.pack(side="left")
+
+        upd_open = self._mk_button(upd_row, text=_t("updates_open"),
+                                   style="ghost", padx=10, pady=6)
+        upd_open.pack(side="right")
+        upd_open.configure(state="disabled")
+
+        upd_status = tk.Label(body, text="", bg=p["bg"], fg=p["muted"],
+                              font=FONTS["small"], anchor="w", justify="left",
+                              wraplength=380)
+        upd_status.pack(fill="x", padx=2, pady=(6, 0))
+
+        def do_check_updates():
+            upd_check.configure(state="disabled")
+            upd_open.configure(state="disabled")
+            upd_status.configure(text=_t("updates_checking"), fg=p["muted"])
+
+            result = {}
+
+            def worker():
+                try:
+                    result["found"] = _find_update(APP_VERSION, _fetch_releases())
+                except Exception as e:
+                    result["err"] = e
+
+            def apply_result():
+                if not win.winfo_exists():
+                    return
+                upd_check.configure(state="normal")
+                if result.get("err") is not None:
+                    upd_status.configure(text=_t("updates_error"), fg=p["danger"])
+                    return
+                found = result.get("found")
+                if not found:
+                    upd_status.configure(text=_t("updates_none"), fg=p["success"])
+                    return
+                tag, html, _asset = found
+                upd_status.configure(text=_t("updates_available", tag=tag),
+                                     fg=p["success"])
+                if html:
+                    def open_release():
+                        import webbrowser
+                        webbrowser.open(html)
+                    upd_open.configure(state="normal", command=open_release)
+
+            def poll():
+                if not win.winfo_exists():
+                    return
+                if "found" in result or "err" in result:
+                    apply_result()
+                else:
+                    win.after(150, poll)
+
+            threading.Thread(target=worker, daemon=True).start()
+            win.after(150, poll)
+
+        upd_check.configure(command=do_check_updates)
+        _buttons.extend([upd_check, upd_open])
+        _seps.append(separator())
+
         # --- О программе ---
         section(_t("about"))
         about_card = Card(body, colors, radius=12, pad=1, fit=True)
@@ -1909,6 +2085,9 @@ class InstallCenter(tk.Tk):
             btns_row.configure(bg=p2["bg"])
             for lbl in _labels:
                 lbl.configure(bg=p2["bg"], fg=p2["fg"])
+            upd_info.configure(bg=p2["bg"], fg=p2["muted"])
+            upd_status.configure(bg=p2["bg"])
+            upd_row.configure(bg=p2["bg"])
             for sep in _seps:
                 sep.configure(bg=p2["border"])
             for card, lbl, fgkey in _cards:
@@ -1926,6 +2105,7 @@ class InstallCenter(tk.Tk):
                 if w > 100:
                     cache_lbl.configure(wraplength=w)
                     about_lbl.configure(wraplength=w)
+                    upd_status.configure(wraplength=w)
             except Exception:
                 pass
 
@@ -1960,6 +2140,27 @@ class InstallCenter(tk.Tk):
             self._build_ui()
             self._apply_theme()
             self.refresh_list()
+
+        # если новое содержимое выше окна — подрастаем и остаёмся по центру
+        def fit_height(tries=0):
+            try:
+                if not win.winfo_exists():
+                    return
+                if not win.winfo_ismapped():
+                    if tries < 15:
+                        win.after(80, lambda: fit_height(tries + 1))
+                    return
+                need_h = max(win.winfo_reqheight(), h)
+                if abs(need_h - win.winfo_height()) > 4:
+                    win.geometry(_center_geometry(win, win.winfo_width(), need_h))
+                    if tries < 6:
+                        win.after(120, lambda: fit_height(tries + 1))
+            except Exception:
+                pass
+
+        win.after(80, fit_height)
+
+        win.after(80, fit_height)
 
         win.wait_window()
 
