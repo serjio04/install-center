@@ -293,36 +293,261 @@ SETTINGS_ICON = os.path.join(ICON_DIR, "settings_icon.png")
 
 THEMES = {
     "dark": {
-        "bg": "#0f1420",
-        "panel": "#171d2e",
-        "card": "#1e2538",
-        "fg": "#e8ecf4",
-        "muted": "#98a1b3",
-        "border": "#2a3350",
-        "accent": "#3b82f6",
-        "accent_hover": "#2563eb",
+        "bg": "#0b1020",
+        "panel": "#121a2e",
+        "card": "#18223a",
+        "card_alt": "#1c2740",
+        "fg": "#eef2fb",
+        "muted": "#93a0ba",
+        "border": "#26314d",
+        "accent": "#4f8cff",
+        "accent_hover": "#6b9dff",
         "accent_fg": "#ffffff",
-        "sel_bg": "#1d4ed8",
-        "log_bg": "#141a2a",
-        "track": "#2a3350",
-        "hover": "#2a3350",
+        "accent_soft": "#1b2b4d",
+        "sel_bg": "#26406e",
+        "log_bg": "#0e1526",
+        "track": "#26314d",
+        "hover": "#20304f",
+        "success": "#34d399",
+        "danger": "#f87171",
+        "shadow": "#050810",
     },
     "light": {
-        "bg": "#f1f4f9",
+        "bg": "#eef1f8",
         "panel": "#ffffff",
         "card": "#ffffff",
-        "fg": "#1f2733",
-        "muted": "#6b7280",
-        "border": "#d9e0ea",
+        "card_alt": "#f6f8fc",
+        "fg": "#131a26",
+        "muted": "#5c6577",
+        "border": "#dfe5ef",
         "accent": "#2563eb",
         "accent_hover": "#1d4ed8",
         "accent_fg": "#ffffff",
-        "sel_bg": "#bfdbfe",
-        "log_bg": "#f7f9fc",
-        "track": "#d9e0ea",
-        "hover": "#d9e0ea",
+        "accent_soft": "#e8effd",
+        "sel_bg": "#dbe7fd",
+        "log_bg": "#f8fafd",
+        "track": "#dfe5ef",
+        "hover": "#eef2f9",
+        "success": "#059669",
+        "danger": "#dc2626",
+        "shadow": "#c9d2e2",
     },
 }
+
+# Единая типографика интерфейса (размеры подобраны под современный вид).
+FONTS = {
+    "title": ("Segoe UI Semibold", 16),
+    "subtitle": ("Segoe UI", 9),
+    "h2": ("Segoe UI Semibold", 12),
+    "body": ("Segoe UI", 10),
+    "small": ("Segoe UI", 9),
+    "small_bold": ("Segoe UI Semibold", 9),
+    "button": ("Segoe UI Semibold", 9),
+    "button_big": ("Segoe UI Semibold", 12),
+    "log": ("Consolas", 9),
+}
+
+
+def _rounded_points(x1, y1, x2, y2, r):
+    """Точки для сглаженного полигона — визуально скруглённый прямоугольник."""
+    r = max(0, min(r, (x2 - x1) / 2, (y2 - y1) / 2))
+    return [
+        x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
+        x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+        x1, y2, x1, y2 - r, x1, y1 + r, x1, y1,
+    ]
+
+
+class Card(tk.Frame):
+    """Скруглённая панель: Canvas-фон + внутренний Frame для содержимого."""
+
+    def __init__(self, parent, colors, radius=14, pad=1, height=None,
+                 bg_key="bg", fill_key="card", border_key="border", fit=False):
+        super().__init__(parent, bd=0, highlightthickness=0, bg=colors()[bg_key])
+        self._colors = colors
+        self._radius = radius
+        self._pad = pad
+        self._fit = fit
+        self._bg_key, self._fill_key, self._border_key = bg_key, fill_key, border_key
+        self.canvas = tk.Canvas(self, bd=0, highlightthickness=0, bg=colors()[bg_key])
+        self.canvas.pack(fill="both", expand=True)
+        self.inner = tk.Frame(self.canvas, bd=0, highlightthickness=0,
+                              bg=colors()[fill_key])
+        self._win = self.canvas.create_window(pad, pad, anchor="nw", window=self.inner)
+        self.canvas.bind("<Configure>", self._on_resize)
+        if fit:
+            # авто-высота: карточка подстраивается под содержимое
+            self.inner.bind("<Configure>", self._on_inner_configure)
+        if height is not None:
+            self.configure(height=height)
+            self.canvas.configure(height=height)
+            self.pack_propagate(False)
+
+    def _on_inner_configure(self, event=None):
+        """Подгоняет высоту карточки под требуемую высоту содержимого."""
+        if not self._fit:
+            return
+        try:
+            need = self.inner.winfo_reqheight() + 2 * self._pad
+            if abs(self.canvas.winfo_reqheight() - need) > 1:
+                self.canvas.configure(height=need)
+        except Exception:
+            pass
+
+    def _draw(self, w, h):
+        if w <= 2 or h <= 2:
+            return
+        c = self._colors()
+        self.canvas.delete("bgshape")
+        self.canvas.create_polygon(
+            _rounded_points(0, 0, w - 1, h - 1, self._radius), smooth=True,
+            fill=c[self._fill_key], outline=c[self._border_key], tags="bgshape")
+        self.canvas.tag_lower("bgshape")
+        self.canvas.coords(self._win, self._pad, self._pad)
+        if self._fit:
+            # высоту не фиксируем — её задаёт содержимое
+            self.canvas.itemconfigure(self._win, width=max(1, w - 2 * self._pad))
+        else:
+            self.canvas.itemconfigure(self._win, width=max(1, w - 2 * self._pad),
+                                      height=max(1, h - 2 * self._pad))
+
+    def _on_resize(self, event):
+        self._draw(event.width, event.height)
+
+    def recolor(self):
+        c = self._colors()
+        self.configure(bg=c[self._bg_key])
+        self.canvas.configure(bg=c[self._bg_key])
+        self.inner.configure(bg=c[self._fill_key])
+        self._draw(self.canvas.winfo_width(), self.canvas.winfo_height())
+
+
+class Segmented(tk.Canvas):
+    """Современный сегментированный переключатель со скруглением и наведением."""
+
+    def __init__(self, parent, options, value, command, colors,
+                 height=38, font=None, pad=4, bg_key="bg"):
+        super().__init__(parent, height=height, bd=0, highlightthickness=0,
+                         bg=colors()[bg_key])
+        self.options = list(options)      # [(value, label), ...]
+        self.value = value
+        self.command = command
+        self._colors = colors
+        self._h = height
+        self._pad = pad
+        self._font = font or FONTS["button"]
+        self._bg_key = bg_key
+        self._hover = None
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.bind("<Button-1>", self._on_click)
+        self.bind("<Motion>", self._on_motion)
+        self.bind("<Leave>", lambda e: self._set_hover(None))
+        self.after(10, self.redraw)
+
+    def _seg_width(self):
+        n = max(1, len(self.options))
+        return max(1.0, (self.winfo_width() - 2 * self._pad) / n)
+
+    def _index_at(self, x):
+        if not self.options:
+            return None
+        i = int((x - self._pad) // self._seg_width())
+        return max(0, min(len(self.options) - 1, i))
+
+    def _on_motion(self, event):
+        self._set_hover(self._index_at(event.x))
+
+    def _set_hover(self, idx):
+        if idx != self._hover:
+            self._hover = idx
+            self.redraw()
+
+    def _on_click(self, event):
+        i = self._index_at(event.x)
+        if i is None:
+            return
+        val = self.options[i][0]
+        if val != self.value:
+            self.set_value(val, notify=True)
+
+    def set_value(self, val, notify=False):
+        self.value = val
+        self.redraw()
+        if notify and self.command:
+            self.command(val)
+
+    def redraw(self):
+        self.delete("all")
+        c = self._colors()
+        w = self.winfo_width()
+        h = self._h
+        if w <= 2:
+            w = 320
+        self.configure(bg=c[self._bg_key])
+        pad = self._pad
+        track_r = (h / 2)
+        self.create_polygon(_rounded_points(0, 0, w - 1, h - 1, track_r), smooth=True,
+                            fill=c["card_alt"], outline=c["border"])
+        n = max(1, len(self.options))
+        seg = (w - 2 * pad) / n
+        inner_r = (h - 2 * pad) / 2
+        for i, (val, label) in enumerate(self.options):
+            x1 = pad + i * seg
+            x2 = x1 + seg
+            selected = (val == self.value)
+            if selected:
+                self.create_polygon(
+                    _rounded_points(x1 + 1, pad + 1, x2 - 1, h - pad - 1, inner_r),
+                    smooth=True, fill=c["accent"], outline="")
+            elif self._hover == i:
+                self.create_polygon(
+                    _rounded_points(x1 + 1, pad + 1, x2 - 1, h - pad - 1, inner_r),
+                    smooth=True, fill=c["hover"], outline="")
+            fg = c["accent_fg"] if selected else c["fg"]
+            self.create_text((x1 + x2) / 2, h / 2, text=label, fill=fg,
+                             font=self._font)
+
+
+class Badge(tk.Canvas):
+    """Компактный бейдж-«пилюля» с автоматической шириной по тексту."""
+
+    def __init__(self, parent, text, colors, bg_key="bg", fill_key="accent_soft",
+                 fg_key="accent", font=None, padx=12, height=30):
+        super().__init__(parent, height=height, bd=0, highlightthickness=0,
+                         bg=colors()[bg_key])
+        self.text = text
+        self._colors = colors
+        self._bg_key = bg_key
+        self._fill_key = fill_key
+        self._fg_key = fg_key
+        self._font = font or FONTS["small_bold"]
+        self._padx = padx
+        self._h = height
+        self._font_obj = tkfont.Font(font=self._font)
+        self._resize_to_text()
+        self.after(5, self.redraw)
+
+    def _resize_to_text(self):
+        w = self._font_obj.measure(self.text) + 2 * self._padx
+        self.configure(width=max(44, w))
+
+    def set_text(self, text):
+        self.text = text
+        self._resize_to_text()
+        self.redraw()
+
+    def redraw(self):
+        self.delete("all")
+        c = self._colors()
+        self.configure(bg=c[self._bg_key])
+        w = self.winfo_width()
+        if w <= 2:
+            w = self._font_obj.measure(self.text) + 2 * self._padx
+        h = self._h
+        self.create_polygon(_rounded_points(0, 0, w - 1, h - 1, h / 2), smooth=True,
+                            fill=c[self._fill_key], outline="")
+        self.create_text(w / 2, h / 2, text=self.text, fill=c[self._fg_key],
+                         font=self._font)
 
 _DOWNLOADS_DIR = os.path.join(os.path.expanduser("~"), "Downloads")
 
@@ -613,10 +838,81 @@ class InstallCenter(tk.Tk):
                 self.iconbitmap(ICON_ICO)
             except Exception:
                 pass
+        # дублируем через iconphoto — надёжно для панели задач и заголовка
+        try:
+            if os.path.exists(ICON64):
+                _icon_im = Image.open(ICON64).resize((64, 64), Image.LANCZOS)
+                self._app_icon_img = ImageTk.PhotoImage(_icon_im)
+                self.iconphoto(True, self._app_icon_img)
+            elif os.path.exists(ICON_ICO):
+                self._app_icon_img = tk.PhotoImage(file=ICON_ICO)
+                self.iconphoto(True, self._app_icon_img)
+        except Exception:
+            self._app_icon_img = None
 
         self._build_ui()
         self._apply_theme()
         self.refresh_list()
+
+        # адаптивность: реагируем на изменение размера окна
+        self._last_size = None
+        self._resize_job = None
+        self._log_shown = True
+        self.bind("<Configure>", self._on_root_resize)
+
+    def _on_root_resize(self, event):
+        """Обработчик ресайза: применяет раскладку с небольшой задержкой."""
+        if event.widget is not self:
+            return
+        size = (event.width, event.height)
+        if size == self._last_size:
+            return
+        self._last_size = size
+        try:
+            if self._resize_job:
+                self.after_cancel(self._resize_job)
+        except Exception:
+            pass
+        self._resize_job = self.after(70, lambda: self._apply_layout(*size))
+
+    def _apply_layout(self, w, h):
+        """Подстраивает размеры элементов под текущий размер окна."""
+        self._resize_job = None
+        # колонки таблицы: «Программа» растягивается, остальные фиксированы
+        try:
+            size_w = 110
+            status_w = max(160, min(260, int(w * 0.26)))
+            name_w = max(180, w - size_w - status_w - 90)
+            self.tree.column("name", width=name_w)
+            self.tree.column("size", width=size_w)
+            self.tree.column("status", width=status_w)
+        except Exception:
+            pass
+        # перенос текста в карточке источника
+        try:
+            self.source_lbl.configure(wraplength=max(140, w - 340))
+        except Exception:
+            pass
+        # на узких окнах скрываем подзаголовок
+        try:
+            if w < 780:
+                if self.subtitle_lbl.winfo_manager():
+                    self.subtitle_lbl.pack_forget()
+            elif not self.subtitle_lbl.winfo_manager():
+                self.subtitle_lbl.pack(fill="x", pady=(2, 0))
+        except Exception:
+            pass
+        # на низких окнах скрываем журнал, чтобы не давить таблицу
+        try:
+            if h < 640:
+                if self.log_wrap.winfo_manager():
+                    self.log_wrap.pack_forget()
+                    self._log_shown = False
+            elif not self._log_shown:
+                self.log_wrap.pack(fill="x", padx=18, pady=(0, 10))
+                self._log_shown = True
+        except Exception:
+            pass
 
     def C(self, key):
         return THEMES[self._resolved_theme()][key]
@@ -632,6 +928,51 @@ class InstallCenter(tk.Tk):
         self.log.insert("end", text + "\n")
         self.log.see("end")
         self.log.configure(state="disabled")
+
+    def _mk_button(self, parent, text=None, command=None, style="secondary",
+                   font_key="button", padx=14, pady=7, image=None, compound="left",
+                   width=None, anchor="center"):
+        """Создаёт плоскую кнопку с современным видом и эффектом наведения.
+
+        style: 'primary' (акцент), 'secondary' (карточка), 'ghost' (прозрачная).
+        Возвращает готовый tk.Button; цвета применяются в _style_button().
+        """
+        b = tk.Button(parent, text=text, command=command, relief="flat",
+                      cursor="hand2", font=FONTS.get(font_key, FONTS["button"]),
+                      padx=padx, pady=pady, bd=0, highlightthickness=0,
+                      compound=compound, anchor=anchor)
+        if image is not None:
+            b.configure(image=image)
+        if width is not None:
+            b.configure(width=width)
+        b._btn_style = style
+        b.bind("<Enter>", lambda e, w=b: self._style_button(w, hover=True))
+        b.bind("<Leave>", lambda e, w=b: self._style_button(w, hover=False))
+        self._style_button(b, hover=False)
+        return b
+
+    def _style_button(self, b, hover=False, disabled=False):
+        """Применяет цвета кнопки в зависимости от стиля и состояния."""
+        p = THEMES[_resolve_theme(self.theme)]
+        style = getattr(b, "_btn_style", "secondary")
+        if disabled:
+            b.configure(bg=p["card_alt"], fg=p["muted"], state="disabled",
+                        disabledforeground=p["muted"])
+            return
+        if style == "primary":
+            bg = p["accent_hover"] if hover else p["accent"]
+            b.configure(bg=bg, fg=p["accent_fg"],
+                        activebackground=p["accent_hover"],
+                        activeforeground=p["accent_fg"])
+        elif style == "ghost":
+            bg = p["hover"] if hover else p["panel"]
+            b.configure(bg=bg, fg=p["fg"],
+                        activebackground=p["hover"], activeforeground=p["fg"])
+        else:  # secondary
+            bg = p["hover"] if hover else p["card"]
+            b.configure(bg=bg, fg=p["fg"],
+                        activebackground=p["hover"], activeforeground=p["fg"],
+                        highlightthickness=1, highlightbackground=p["border"])
 
     def _apply_theme(self):
         cur = _resolve_theme(self.theme)
@@ -649,81 +990,97 @@ class InstallCenter(tk.Tk):
                 pass
 
         self.header.configure(bg=p["panel"])
+        self.titlebox.configure(bg=p["panel"])
         self.title_lbl.configure(bg=p["panel"], fg=p["fg"])
         self.subtitle_lbl.configure(bg=p["panel"], fg=p["muted"])
         self.accent_bar.configure(bg=p["accent"])
+        self.header_sep.configure(bg=p["border"])
         if self._logo_label is not None:
             self._logo_label.configure(bg=p["panel"])
-        self.theme_btn.configure(
-            bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
-            activeforeground=p["fg"], highlightthickness=1,
-            highlightbackground=p["border"],
-        )
-        for hb in (self.settings_btn, self.help_btn):
+
+        for b in (self.theme_btn, self.settings_btn, self.help_btn):
             try:
-                hb.configure(
-                    bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
-                    activeforeground=p["fg"], highlightthickness=1,
-                    highlightbackground=p["border"],
-                )
+                b._btn_style = "ghost"
+                self._style_button(b, hover=False)
             except Exception:
                 pass
+
         self.actions.configure(bg=p["bg"])
-        self.sel_label.configure(bg=p["bg"], fg=p["fg"])
-        self.clear_btn.configure(
-            bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
-            activeforeground=p["fg"], highlightthickness=1,
-            highlightbackground=p["border"],
-        )
+        try:
+            self.sel_badge.redraw()
+        except Exception:
+            pass
+        for b in getattr(self, "_secondary_buttons", []):
+            try:
+                b._btn_style = "secondary"
+                self._style_button(b, hover=False)
+            except Exception:
+                pass
         self.auto_clear_chk.configure(
-            bg=p["bg"], fg=p["fg"], activebackground=p["card"],
+            bg=p["bg"], fg=p["fg"], activebackground=p["bg"],
             activeforeground=p["fg"], selectcolor=p["card"],
             highlightbackground=p["bg"],
         )
-        for child in self.actions.winfo_children():
-            if isinstance(child, tk.Button):
-                child.configure(
-                    bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
-                    activeforeground=p["fg"], highlightthickness=1,
-                    highlightbackground=p["border"],
-                )
         self.list_header.configure(bg=p["bg"], fg=p["muted"])
-        self.list_container.configure(bg=p["bg"])
+        try:
+            self.table_card.recolor()
+        except Exception:
+            pass
+
         style = ttk.Style(self)
         style.configure("App.Treeview",
                         background=p["card"], foreground=p["fg"],
                         fieldbackground=p["card"], borderwidth=0,
-                        rowheight=34, font=("Segoe UI", 10))
+                        rowheight=40, font=FONTS["body"])
         style.map("App.Treeview",
                   background=[("selected", p["sel_bg"])],
                   foreground=[("selected", p["fg"])])
         style.configure("App.Treeview.Heading",
                         background=p["card"], foreground=p["muted"],
-                        borderwidth=0, font=("Segoe UI", 9, "bold"))
+                        borderwidth=0, relief="flat",
+                        font=FONTS["small_bold"], padding=(10, 8))
         style.map("App.Treeview.Heading",
-                  background=[("active", p["bg"])])
-        style.configure("App.Vertical.TScrollbar", background=p["card"])
+                  background=[("active", p["hover"])])
+        style.configure("App.Vertical.TScrollbar",
+                        background=p["card_alt"], troughcolor=p["card"],
+                        borderwidth=0, arrowsize=14)
+        style.configure("App.Horizontal.TProgressbar",
+                        background=p["accent"], troughcolor=p["card_alt"],
+                        bordercolor=p["card_alt"], lightcolor=p["accent"],
+                        darkcolor=p["accent"], borderwidth=0, thickness=6)
         try:
             self.tree.configure(style="App.Treeview")
             self.vsb.configure(style="App.Vertical.TScrollbar")
+            self.tree.tag_configure("odd", background=p["card"])
+            self.tree.tag_configure("even", background=p["card_alt"])
         except Exception:
             pass
+
         self.install_btn.configure(
             bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
             activeforeground=p["accent_fg"],
         )
+        try:
+            self.source_wrap.recolor()
+        except Exception:
+            pass
         self.source_card.configure(bg=p["card"])
         self.source_lbl.configure(bg=p["card"], fg=p["muted"])
         self.source_btn.configure(
-            bg=p["card"], fg=p["accent"], activebackground=p["sel_bg"],
-            activeforeground=p["fg"], highlightthickness=1,
-            highlightbackground=p["border"],
+            bg=p["card"], fg=p["accent"], activebackground=p["hover"],
+            activeforeground=p["accent"], highlightthickness=0, bd=0,
         )
+        try:
+            self.log_wrap.recolor()
+        except Exception:
+            pass
         self.log.configure(
-            bg=p["log_bg"], fg=p["fg"], insertbackground=p["fg"],
-            highlightbackground=p["border"], highlightcolor=p["border"],
+            bg=p["log_bg"], fg=p["muted"], insertbackground=p["fg"],
+            selectbackground=p["sel_bg"], selectforeground=p["fg"],
+            highlightthickness=0, bd=0,
         )
-        self.status_lbl.configure(bg=p["bg"], fg=p["muted"])
+        self.statusbar.configure(bg=p["panel"])
+        self.status_lbl.configure(bg=p["panel"], fg=p["muted"])
         self._refresh_colors()
 
     def _build_ui(self):
@@ -733,7 +1090,11 @@ class InstallCenter(tk.Tk):
         except Exception:
             pass
 
-        self.header = tk.Frame(self, height=60, bd=0, highlightthickness=0)
+        colors = lambda: THEMES[_resolve_theme(self.theme)]
+
+        # ---------- Шапка ----------
+        self.header = tk.Frame(self, height=96, bd=0, highlightthickness=0,
+                               bg=self.C("panel"))
         self.header.pack(fill="x")
         self.header.pack_propagate(False)
 
@@ -741,54 +1102,59 @@ class InstallCenter(tk.Tk):
         self._logo_label = None
         if os.path.exists(ICON64):
             try:
-                img = Image.open(ICON64).resize((38, 38), Image.LANCZOS)
+                img = Image.open(ICON64).resize((44, 44), Image.LANCZOS)
                 self._logo_img = ImageTk.PhotoImage(img)
                 self._logo_label = tk.Label(self.header, image=self._logo_img,
                                             bg=self.C("panel"), bd=0)
-                self._logo_label.pack(side="left", padx=(16, 8))
+                self._logo_label.pack(side="left", padx=(20, 14))
             except Exception:
                 self._logo_img = None
 
-        titlebox = tk.Frame(self.header, bg=self.C("panel"), bd=0)
-        titlebox.pack(side="left", pady=8)
+        self.titlebox = tk.Frame(self.header, bg=self.C("panel"), bd=0)
+        self.titlebox.pack(side="left", pady=(18, 16))
 
-        self.title_lbl = tk.Label(titlebox, text=APP_NAME,
-                                  font=("Segoe UI", 15, "bold"),
-                                  bg=self.C("panel"), anchor="w")
+        self.title_lbl = tk.Label(self.titlebox, text=APP_NAME,
+                                  font=FONTS["title"],
+                                  bg=self.C("panel"), fg=self.C("fg"), anchor="w")
         self.title_lbl.pack(fill="x")
 
-        self.subtitle_lbl = tk.Label(titlebox, text=_t("subtitle"),
-                                     font=("Segoe UI", 9),
-                                     bg=self.C("panel"), anchor="w")
-        self.subtitle_lbl.pack(fill="x")
+        self.subtitle_lbl = tk.Label(self.titlebox, text=_t("subtitle"),
+                                     font=FONTS["subtitle"],
+                                     bg=self.C("panel"), fg=self.C("muted"),
+                                     anchor="w")
+        self.subtitle_lbl.pack(fill="x", pady=(2, 0))
 
-        self.theme_btn = tk.Button(self.header, text=_t("theme_dark"), command=self.toggle_theme,
-                                   font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                                   padx=10, pady=4)
-        self.theme_btn.pack(side="right", padx=14)
+        # кнопки шапки (справа)
+        self.theme_btn = self._mk_button(self.header, text=self._theme_btn_label(),
+                                         command=self.toggle_theme, style="ghost",
+                                         padx=12, pady=7)
+        self.theme_btn.pack(side="right", padx=(0, 18))
 
         self._settings_icon_img = None
         if os.path.exists(SETTINGS_ICON):
             try:
-                sicon = Image.open(SETTINGS_ICON).resize((18, 18), Image.LANCZOS)
+                sicon = Image.open(SETTINGS_ICON).resize((16, 16), Image.LANCZOS)
                 self._settings_icon_img = ImageTk.PhotoImage(sicon)
             except Exception:
                 self._settings_icon_img = None
-        self.settings_btn = tk.Button(self.header, text=_t("settings"), command=self.open_settings,
-                                      font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                                      padx=10, pady=4)
-        if self._settings_icon_img is not None:
-            try:
-                self.settings_btn.configure(image=self._settings_icon_img, compound="left")
-            except Exception:
-                pass
-        self.settings_btn.pack(side="right")
+        self.settings_btn = self._mk_button(self.header, text=_t("settings").strip(),
+                                            command=self.open_settings, style="ghost",
+                                            padx=12, pady=7,
+                                            image=self._settings_icon_img)
+        self.settings_btn.pack(side="right", padx=(0, 6))
 
-        # --- Кнопка «Справка» ---
-        self.help_btn = tk.Button(self.header, text=_t("help"), command=self.open_help,
-                                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                                  padx=10, pady=4)
-        self.help_btn.pack(side="right", padx=(0, 8))
+        self.help_btn = self._mk_button(self.header, text=_t("help").strip(),
+                                        command=self.open_help, style="ghost",
+                                        padx=12, pady=7)
+        self.help_btn.pack(side="right", padx=(0, 6))
+
+        self.header_sep = tk.Frame(self, height=1, bd=0, highlightthickness=0,
+                                   bg=self.C("border"))
+        self.header_sep.pack(fill="x")
+
+        self.accent_bar = tk.Frame(self, height=3, bd=0, highlightthickness=0,
+                                   bg=self.C("accent"))
+        self.accent_bar.pack(fill="x")
 
         # иконка окна настроек (шестерёнка) в заголовке Toplevel
         self._settings_title_icon = None
@@ -799,48 +1165,57 @@ class InstallCenter(tk.Tk):
             except Exception:
                 self._settings_title_icon = None
 
-        self.accent_bar = tk.Frame(self, height=3, bd=0, highlightthickness=0)
-        self.accent_bar.pack(fill="x")
+        # ---------- Строка состояния (внизу, резервируем место) ----------
+        self.statusbar = tk.Frame(self, bd=0, highlightthickness=0, bg=self.C("panel"))
+        self.statusbar.pack(fill="x", side="bottom")
+        self.status_lbl = tk.Label(self.statusbar, text=_t("ready"),
+                                   font=FONTS["small"], bg=self.C("panel"),
+                                   fg=self.C("muted"), anchor="w", padx=20, pady=6)
+        self.status_lbl.pack(fill="x")
 
-        self.actions = tk.Frame(self, bd=0)
-        self.actions.pack(fill="x", padx=16, pady=(10, 6))
+        # ---------- Панель действий ----------
+        self.actions = tk.Frame(self, bd=0, bg=self.C("bg"))
+        self.actions.pack(fill="x", padx=18, pady=(14, 8))
 
-        self.sel_label = tk.Label(self.actions, text=_t("select_count", n=0),
-                                  font=("Segoe UI", 10, "bold"))
-        self.sel_label.pack(side="left")
+        self.sel_badge = Badge(self.actions, _t("select_count", n=0), colors,
+                               height=32, padx=14)
+        self.sel_badge.pack(side="left")
 
+        self._secondary_buttons = []
         for txt_key, cmd in (("select_all", lambda: self.set_all(True)),
                              ("deselect_all", lambda: self.set_all(False))):
-            tk.Button(self.actions, text=_t(txt_key), command=cmd,
-                      font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                      padx=12, pady=5).pack(side="right", padx=4)
+            b = self._mk_button(self.actions, text=_t(txt_key), command=cmd,
+                                style="secondary", padx=12, pady=6)
+            b.pack(side="right", padx=(6, 0))
+            self._secondary_buttons.append(b)
 
-        self.clear_btn = tk.Button(self.actions, text=_t("clear_cache"),
-                                   command=self.clear_cache,
-                                   font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                                   padx=10, pady=5)
-        self.clear_btn.pack(side="right", padx=4)
+        self.clear_btn = self._mk_button(self.actions, text=_t("clear_cache"),
+                                         command=self.clear_cache, style="secondary",
+                                         padx=12, pady=6)
+        self.clear_btn.pack(side="right", padx=(6, 0))
+        self._secondary_buttons.append(self.clear_btn)
 
         self.auto_clear_var = tk.BooleanVar(value=False)
         self.auto_clear_chk = tk.Checkbutton(
             self.actions, text=_t("delete_after_install"), variable=self.auto_clear_var,
-            font=("Segoe UI", 9), relief="flat", cursor="hand2",
+            font=FONTS["small"], relief="flat", cursor="hand2",
             onvalue=True, offvalue=False, bd=0, highlightthickness=0,
-            activebackground=self.C("card"),
+            activebackground=self.C("bg"),
         )
-        self.auto_clear_chk.pack(side="right", padx=(0, 8))
+        self.auto_clear_chk.pack(side="right", padx=(0, 12))
 
+        # ---------- Заголовок списка ----------
         self.list_header = tk.Label(self, text=_t("available_header"),
-                                    font=("Segoe UI", 9, "bold"),
-                                    anchor="w", padx=18)
-        self.list_header.pack(fill="x")
+                                    font=FONTS["small_bold"], fg=self.C("muted"),
+                                    bg=self.C("bg"), anchor="w", padx=20)
+        self.list_header.pack(fill="x", pady=(2, 6))
 
-        self.list_container = tk.Frame(self, bd=0)
-        self.list_container.pack(fill="both", expand=True, padx=16, pady=(4, 8))
+        # ---------- Таблица в скруглённой карточке ----------
+        self.table_card = Card(self, colors, radius=16, pad=1)
+        self.table_card.pack(fill="both", expand=True, padx=18, pady=(0, 10))
 
-        # --- Таблица (Treeview) с колонками: Программа, Размер, Статус ---
         self.tree = ttk.Treeview(
-            self.list_container,
+            self.table_card.inner,
             columns=("name", "size", "status"),
             show="headings",
             selectmode="none",
@@ -852,57 +1227,72 @@ class InstallCenter(tk.Tk):
         self.tree.column("size", width=110, anchor="center")
         self.tree.column("status", width=210, anchor="w")
 
-        self.vsb = ttk.Scrollbar(self.list_container, orient="vertical",
+        self.vsb = ttk.Scrollbar(self.table_card.inner, orient="vertical",
                                  command=self.tree.yview)
         self.tree.configure(yscrollcommand=self.vsb.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        self.vsb.pack(side="right", fill="y")
+        self.tree.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=8)
+        self.vsb.pack(side="right", fill="y", padx=(0, 6), pady=8)
 
         self.tree.bind("<Button-1>", self._toggle_from_click)
         self.tree.bind("<Motion>", self._on_hover)
         self.tree.bind("<Leave>", self._on_leave_all)
 
-        self.source_card = tk.Frame(self, bd=0)
-        self.source_card.pack(fill="x", padx=16, pady=(0, 4))
+        # ---------- Карточка источника ----------
+        self.source_wrap = Card(self, colors, radius=14, height=64, pad=1)
+        self.source_wrap.pack(fill="x", padx=18, pady=(0, 10))
+        self.source_card = self.source_wrap.inner
 
         self.source_lbl = tk.Label(
             self.source_card, text=_t("source_hint"),
-            font=("Segoe UI", 9), justify="left", anchor="w", wraplength=680,
+            font=FONTS["small"], fg=self.C("muted"), bg=self.C("card"),
+            justify="left", anchor="w", wraplength=620,
         )
-        self.source_lbl.pack(side="left", fill="x", expand=True, padx=(10, 6), pady=6)
+        self.source_lbl.pack(side="left", fill="x", expand=True, padx=(16, 8), pady=10)
 
         self.source_btn = tk.Button(self.source_card, text=_t("open_site"),
                                     command=self.open_source,
-                                    font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                                    padx=10, pady=4)
-        self.source_btn.pack(side="right", padx=10)
+                                    font=FONTS["small_bold"], relief="flat",
+                                    cursor="hand2", padx=10, pady=4, bd=0,
+                                    highlightthickness=0,
+                                    bg=self.C("card"), fg=self.C("accent"))
+        self.source_btn.pack(side="right", padx=16)
 
         self._current_source_url = None
         self.install_icon = None
         try:
-            self.install_icon = self._make_download_icon(24, self.C("accent_fg"))
+            self.install_icon = self._make_download_icon(22, self.C("accent_fg"))
         except Exception:
             self.install_icon = None
 
+        # ---------- Главная кнопка установки ----------
         self.install_btn = tk.Button(
             self, text=_t("install_btn"), command=self.run_selected,
-            font=("Segoe UI", 12, "bold"), relief="flat", cursor="hand2",
-            pady=12, compound="left",
+            font=FONTS["button_big"], relief="flat", cursor="hand2",
+            padx=18, pady=14, compound="left", bd=0, highlightthickness=0,
+            bg=self.C("accent"), fg=self.C("accent_fg"),
+            activebackground=self.C("accent_hover"), activeforeground=self.C("accent_fg"),
         )
         if self.install_icon is not None:
             try:
                 self.install_btn.configure(image=self.install_icon)
             except Exception:
                 pass
-        self.install_btn.pack(fill="x", padx=16, pady=(4, 8))
+        self.install_btn.pack(fill="x", padx=18, pady=(0, 10))
 
-        self.log = tk.Text(self, height=6, state="disabled", relief="flat",
-                           font=("Consolas", 9), padx=10, pady=6)
-        self.log.pack(fill="both", expand=False, padx=16, pady=(0, 4))
+        # ---------- Прогресс выполнения ----------
+        self.progress = ttk.Progressbar(self, style="App.Horizontal.TProgressbar",
+                                        mode="determinate", maximum=100, value=0)
+        # изначально скрыт; показывается во время скачивания/установки
+        self._progress_visible = False
 
-        self.status_lbl = tk.Label(self, text=_t("ready"), font=("Segoe UI", 9),
-                                   anchor="w", padx=16, pady=4)
-        self.status_lbl.pack(fill="x", side="bottom")
+        # ---------- Журнал в скруглённой карточке ----------
+        self.log_wrap = Card(self, colors, radius=14, height=104, pad=1)
+        self.log_wrap.pack(fill="x", padx=18, pady=(0, 10))
+        self.log = tk.Text(self.log_wrap.inner, height=4, state="disabled", relief="flat",
+                           font=FONTS["log"], padx=12, pady=8, bd=0,
+                           highlightthickness=0, bg=self.C("log_bg"),
+                           fg=self.C("muted"), wrap="word")
+        self.log.pack(fill="both", expand=True, padx=8, pady=6)
 
     def on_close(self):
         """Закрытие: сохраняем размер/позицию окна, останавливаем фоновые коллбэки."""
@@ -986,7 +1376,8 @@ class InstallCenter(tk.Tk):
         size = self._size_label(row)
         status = self._install_status(row)
         try:
-            self.tree.item(str(idx), values=(caption, size, status))
+            self.tree.item(str(idx), values=(caption, size, status),
+                           tags=("even" if idx % 2 else "odd",))
         except Exception:
             pass
 
@@ -1258,7 +1649,7 @@ class InstallCenter(tk.Tk):
         else:
             self.selected.add(name)
         self._refresh_colors()
-        self.sel_label.configure(text=_t("select_count", n=len(self.selected)))
+        self.sel_badge.set_text(_t("select_count", n=len(self.selected)))
         self._update_source((name, ref, src, mode, site))
 
     def _update_source(self, row):
@@ -1328,20 +1719,36 @@ class InstallCenter(tk.Tk):
         win._on_close_cb = on_help_close
 
         body = tk.Frame(win, bg=p["bg"])
-        body.pack(fill="both", expand=True, padx=20, pady=(16, 8))
+        body.pack(fill="both", expand=True, padx=24, pady=(20, 12))
 
-        tk.Label(body, text=_t("help_title"), font=("Segoe UI", 14, "bold"),
-                 bg=p["bg"], fg=p["fg"]).pack(anchor="w", pady=(0, 8))
+        # шапка окна: иконка + заголовок
+        head = tk.Frame(body, bg=p["bg"])
+        head.pack(fill="x", pady=(0, 14))
+        self._help_title_icon = None
+        try:
+            if os.path.exists(ICON64):
+                _him = Image.open(ICON64).resize((24, 24), Image.LANCZOS)
+                self._help_title_icon = ImageTk.PhotoImage(_him)
+        except Exception:
+            self._help_title_icon = None
+        if getattr(self, "_help_title_icon", None) is not None:
+            try:
+                tk.Label(head, image=self._help_title_icon, bg=p["bg"]).pack(side="left", padx=(0, 10))
+            except Exception:
+                pass
+        tk.Label(head, text=_t("help_title"), font=FONTS["h2"],
+                 bg=p["bg"], fg=p["fg"], anchor="w").pack(side="left")
 
-        help_text = _t("help_text")
-        help_lbl = tk.Label(body, text=help_text, bg=p["card"], fg=p["fg"],
-                            font=("Segoe UI", 10), justify="left", anchor="nw",
-                            wraplength=460, padx=14, pady=12)
-        help_lbl.pack(fill="both", expand=True)
+        card = tk.Frame(body, bg=p["border"])
+        card.pack(fill="both", expand=True)
+        help_lbl = tk.Label(card, text=_t("help_text"), bg=p["card"], fg=p["fg"],
+                            font=FONTS["body"], justify="left", anchor="nw",
+                            wraplength=460, padx=18, pady=16)
+        help_lbl.pack(fill="both", expand=True, padx=1, pady=1)
 
         def adapt_wrap(event):
             try:
-                w = event.width - 40
+                w = event.width - 56
                 if w > 80:
                     help_lbl.configure(wraplength=w)
             except Exception:
@@ -1349,16 +1756,16 @@ class InstallCenter(tk.Tk):
 
         win.bind("<Configure>", adapt_wrap)
 
-        tk.Button(body, text=_t("help_close"), command=on_help_close,
-                  font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
-                  bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
-                  activeforeground=p["accent_fg"]).pack(pady=(14, 4))
+        close_btn = self._mk_button(body, text=_t("help_close"),
+                                    command=on_help_close, style="primary",
+                                    padx=22, pady=8)
+        close_btn.pack(pady=(16, 4))
 
         win.wait_window()
 
     # ---------- Настройки ----------
     def open_settings(self):
-        """Открывает окно настроек с разделами: Тема, Язык, Кэш, О программе."""
+        """Современное окно настроек: Тема, Язык, Кэш, О программе."""
         win = tk.Toplevel(self)
         win.title(_t("settings_title") + " — " + APP_NAME)
         if getattr(self, "_settings_title_icon", None) is not None:
@@ -1368,16 +1775,16 @@ class InstallCenter(tk.Tk):
                 pass
         win.transient(self)
         win.grab_set()
-        cur = _resolve_theme(self.theme)
-        p = THEMES[cur]
+
+        colors = lambda: THEMES[_resolve_theme(self.theme)]
+        p = colors()
         win.configure(bg=p["bg"])
-        # окно настроек можно растягивать; применяем/сохраняем его геометрию
-        win.minsize(430, 420)
+        win.minsize(440, 460)
         saved = self.config.get("settings_geometry")
         if _valid_geometry(saved):
             win.geometry(saved)
         else:
-            win.geometry("480x520")
+            win.geometry("500x600")
         win.resizable(True, True)
 
         def on_settings_close(ev=None):
@@ -1393,64 +1800,57 @@ class InstallCenter(tk.Tk):
         win.protocol("WM_DELETE_WINDOW", on_settings_close)
         win._on_close_cb = on_settings_close
 
-        # --- Адаптивный каркас: единственная колонка, растягивающаяся ---
         body = tk.Frame(win, bg=p["bg"])
-        body.pack(fill="both", expand=True, padx=16, pady=(14, 8))
-        body.rowconfigure(0, weight=0)   # Тема
-        body.rowconfigure(1, weight=0)   # разделитель
-        body.rowconfigure(2, weight=0)   # Язык
-        body.rowconfigure(3, weight=0)   # Заголовок Кэш
-        body.rowconfigure(4, weight=0)   # cache_lbl
-        body.rowconfigure(5, weight=0)   # кнопки кэша
-        body.rowconfigure(6, weight=0)   # разделитель
-        body.rowconfigure(7, weight=0)   # Заголовок О программе
-        body.rowconfigure(8, weight=1)   # about_lbl (растёт)
-        body.rowconfigure(9, weight=0)   # Закрыть
-        body.columnconfigure(0, weight=1)
+        body.pack(fill="both", expand=True, padx=24, pady=(18, 14))
+
+        _labels = []
+        _cards = []
+        _buttons = []
+
+        def section(text):
+            lbl = tk.Label(body, text=text, font=FONTS["h2"],
+                           bg=p["bg"], fg=p["fg"], anchor="w")
+            lbl.pack(fill="x", padx=2, pady=(0, 8))
+            _labels.append(lbl)
+            return lbl
+
+        def separator(pady=(16, 14)):
+            sep = tk.Frame(body, bg=p["border"], height=1, bd=0, highlightthickness=0)
+            sep.pack(fill="x", pady=pady)
+            return sep
+
+        _seps = []
+        _separators_before = len(body.winfo_children())
 
         # --- Тема ---
-        theme_box = tk.Frame(body, bg=p["bg"])
-        theme_box.grid(row=0, column=0, sticky="ew")
-        theme_box.columnconfigure(0, weight=0)
-        theme_box.columnconfigure(1, weight=1)
-        tk.Label(theme_box, text=_t("theme"), font=("Segoe UI", 12, "bold"),
-                 bg=p["bg"], fg=p["fg"]).grid(row=0, column=0, sticky="w", padx=(2, 14))
-        theme_var = tk.StringVar(value=self.theme)
-        radios = tk.Frame(theme_box, bg=p["bg"])
-        radios.grid(row=0, column=1, sticky="w")
-        for val, label in (("dark", _t("theme_dark_label")), ("light", _t("theme_light_label")),
-                           ("system", _t("theme_system_label"))):
-            tk.Radiobutton(radios, text=label, variable=theme_var, value=val,
-                           bg=p["bg"], fg=p["fg"], selectcolor=p["card"],
-                           activebackground=p["bg"], activeforeground=p["fg"],
-                           font=("Segoe UI", 10)).pack(side="left", padx=(0, 12))
-
-        tk.Frame(body, bg=p["border"], height=1).grid(
-            row=1, column=0, sticky="ew", pady=(10, 4))
+        section(_t("theme"))
+        theme_options = [
+            ("dark", "🌙 " + _t("theme_dark_label")),
+            ("light", "☀️ " + _t("theme_light_label")),
+            ("system", "💻 " + _t("theme_system_label")),
+        ]
+        seg_theme = Segmented(body, theme_options, self.theme,
+                              lambda v: apply_theme_setting(v), colors, height=42)
+        seg_theme.pack(fill="x", padx=2)
+        _seps.append(separator())
 
         # --- Язык ---
-        lang_box = tk.Frame(body, bg=p["bg"])
-        lang_box.grid(row=2, column=0, sticky="ew", pady=(4, 0))
-        lang_box.columnconfigure(0, weight=0)
-        lang_box.columnconfigure(1, weight=1)
-        tk.Label(lang_box, text=_t("lang"), font=("Segoe UI", 12, "bold"),
-                 bg=p["bg"], fg=p["fg"]).grid(row=0, column=0, sticky="w", padx=(2, 14))
-        lang_var = tk.StringVar(value=self.lang)
-        lang_radios = tk.Frame(lang_box, bg=p["bg"])
-        lang_radios.grid(row=0, column=1, sticky="w")
-        for val, label in (("ru", _t("lang_ru")), ("en", _t("lang_en"))):
-            tk.Radiobutton(lang_radios, text=label, variable=lang_var, value=val,
-                           bg=p["bg"], fg=p["fg"], selectcolor=p["card"],
-                           activebackground=p["bg"], activeforeground=p["fg"],
-                           font=("Segoe UI", 10)).pack(side="left", padx=(0, 12))
+        section(_t("lang"))
+        lang_options = [("ru", _t("lang_ru")), ("en", _t("lang_en"))]
+        seg_lang = Segmented(body, lang_options, self.lang,
+                             lambda v: apply_lang_setting(v), colors, height=42)
+        seg_lang.pack(fill="x", padx=2)
+        _seps.append(separator())
 
         # --- Кэш ---
-        tk.Label(body, text=_t("cache_folder"), font=("Segoe UI", 12, "bold"),
-                 bg=p["bg"], fg=p["fg"]).grid(row=3, column=0, sticky="w", padx=2, pady=(6, 2))
-        cache_lbl = tk.Label(body, text=self.cache_dir, bg=p["card"], fg=p["fg"],
-                             font=("Segoe UI", 9), anchor="w", justify="left",
-                             wraplength=400)
-        cache_lbl.grid(row=4, column=0, sticky="ew", pady=2)
+        section(_t("cache_folder"))
+        cache_card = Card(body, colors, radius=12, pad=1, fit=True)
+        cache_card.pack(fill="x", padx=2, pady=(0, 8))
+        cache_lbl = tk.Label(cache_card.inner, text=self.cache_dir, bg=p["card"],
+                             fg=p["muted"], font=FONTS["small"], anchor="w",
+                             justify="left", padx=14, pady=12, wraplength=380)
+        cache_lbl.pack(fill="both", expand=True)
+        _cards.append((cache_card, cache_lbl, "muted"))
 
         def choose_cache():
             d = filedialog.askdirectory(title=_t("choose_cache"),
@@ -1475,34 +1875,55 @@ class InstallCenter(tk.Tk):
             cache_lbl.configure(text=DEFAULT_CACHE)
             self._log(_t("cache_reset"))
 
-        btns_cache = tk.Frame(body, bg=p["bg"])
-        btns_cache.grid(row=5, column=0, sticky="w", pady=(4, 2))
-        tk.Button(btns_cache, text=_t("choose_folder"), command=choose_cache,
-                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                  bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
-                  activeforeground=p["fg"]).pack(side="left", padx=(0, 6))
-        tk.Button(btns_cache, text=_t("default"), command=reset_cache,
-                  font=("Segoe UI", 9), relief="flat", cursor="hand2",
-                  bg=p["card"], fg=p["fg"], activebackground=p["sel_bg"],
-                  activeforeground=p["fg"]).pack(side="left")
-
-        tk.Frame(body, bg=p["border"], height=1).grid(
-            row=6, column=0, sticky="ew", pady=(8, 4))
+        btns_row = tk.Frame(body, bg=p["bg"])
+        btns_row.pack(fill="x", padx=2)
+        b1 = self._mk_button(btns_row, text=_t("choose_folder"), command=choose_cache,
+                             style="secondary", padx=14, pady=7)
+        b1.pack(side="left")
+        b2 = self._mk_button(btns_row, text=_t("default"), command=reset_cache,
+                             style="secondary", padx=14, pady=7)
+        b2.pack(side="left", padx=(8, 0))
+        _buttons.extend([b1, b2])
+        _seps.append(separator())
 
         # --- О программе ---
-        tk.Label(body, text=_t("about"), font=("Segoe UI", 12, "bold"),
-                 bg=p["bg"], fg=p["fg"]).grid(row=7, column=0, sticky="w", padx=2, pady=(6, 2))
-        about_text = _t("about_text", app=APP_NAME, ver=APP_VERSION)
-        about_lbl = tk.Label(body, text=about_text, bg=p["card"], fg=p["fg"],
-                             font=("Segoe UI", 9), justify="left", anchor="nw",
-                             wraplength=400, padx=12, pady=10)
-        about_lbl.grid(row=8, column=0, sticky="nsew")
+        section(_t("about"))
+        about_card = Card(body, colors, radius=12, pad=1, fit=True)
+        about_card.pack(fill="x", padx=2)
+        about_lbl = tk.Label(about_card.inner,
+                             text=_t("about_text", app=APP_NAME, ver=APP_VERSION),
+                             bg=p["card"], fg=p["fg"], font=FONTS["small"],
+                             justify="left", anchor="nw", padx=14, pady=12,
+                             wraplength=380)
+        about_lbl.pack(fill="both", expand=True)
+        _cards.append((about_card, about_lbl, "fg"))
 
-        # адаптивный перенос текста под ширину окна
+        close_btn = self._mk_button(win, text=_t("close"), command=on_settings_close,
+                                    style="primary", padx=28, pady=10)
+        close_btn.pack(pady=(4, 16))
+
+        def recolor_settings():
+            p2 = colors()
+            win.configure(bg=p2["bg"])
+            body.configure(bg=p2["bg"])
+            btns_row.configure(bg=p2["bg"])
+            for lbl in _labels:
+                lbl.configure(bg=p2["bg"], fg=p2["fg"])
+            for sep in _seps:
+                sep.configure(bg=p2["border"])
+            for card, lbl, fgkey in _cards:
+                card.recolor()
+                lbl.configure(bg=p2["card"], fg=p2[fgkey])
+            for b in _buttons:
+                self._style_button(b, hover=False)
+            self._style_button(close_btn, hover=False)
+            seg_theme.redraw()
+            seg_lang.redraw()
+
         def adapt_wrap(event):
             try:
-                w = event.width - 32
-                if w > 80:
+                w = event.width - 90
+                if w > 100:
                     cache_lbl.configure(wraplength=w)
                     about_lbl.configure(wraplength=w)
             except Exception:
@@ -1510,59 +1931,26 @@ class InstallCenter(tk.Tk):
 
         win.bind("<Configure>", adapt_wrap)
 
-        tk.Button(body, text=_t("close"), command=on_settings_close,
-                  font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
-                  bg=p["accent"], fg=p["accent_fg"], activebackground=p["accent_hover"],
-                  activeforeground=p["accent_fg"]).grid(row=9, column=0, pady=(14, 6))
-
-        def apply_theme_setting():
-            new_theme = theme_var.get()
+        def apply_theme_setting(new_theme):
+            if new_theme == self.theme:
+                return
             self.theme = new_theme
             self.config["theme"] = new_theme
             _save_config(self.config)
             self.theme_btn.configure(text=self._theme_btn_label())
             self._apply_theme()
-            # обновляем цвета диалога рекурсивно
-            cur2 = _resolve_theme(self.theme)
-            p2 = THEMES[cur2]
-            win.configure(bg=p2["bg"])
+            recolor_settings()
 
-            def recolor(widget):
-                try:
-                    if isinstance(widget, tk.Label):
-                        bold = widget.cget("font") == ("Segoe UI", 12, "bold")
-                        widget.configure(bg=p2["card"] if not bold else p2["bg"],
-                                         fg=p2["fg"])
-                    elif isinstance(widget, tk.Frame) and widget is not win:
-                        widget.configure(bg=p2["bg"])
-                    elif isinstance(widget, tk.Radiobutton):
-                        widget.configure(bg=p2["bg"], fg=p2["fg"], selectcolor=p2["card"])
-                    elif isinstance(widget, tk.Button) and widget.cget("text") not in (
-                            _t("close"),):
-                        widget.configure(bg=p2["card"], fg=p2["fg"],
-                                         activebackground=p2["sel_bg"],
-                                         activeforeground=p2["fg"])
-                    if widget is not win:
-                        for c in widget.winfo_children():
-                            recolor(c)
-                except Exception:
-                    pass
-
-            for c in win.winfo_children():
-                recolor(c)
-
-        def apply_lang_setting():
-            new_lang = lang_var.get()
+        def apply_lang_setting(new_lang):
             if new_lang == self.lang:
                 return
             self.lang = new_lang
             self.config["lang"] = new_lang
             _save_config(self.config)
             _set_lang(new_lang)
-            # перестраиваем интерфейс для нового языка (заголовки, кнопки, описания)
+            # перестраиваем главное окно под новый язык (дочерние окна не трогаем)
             try:
                 for w in list(self.winfo_children()):
-                    # не трогаем дочерние окна (напр. незакрытое окно настроек)
                     if isinstance(w, tk.Toplevel):
                         continue
                     w.destroy()
@@ -1573,9 +1961,6 @@ class InstallCenter(tk.Tk):
             self._apply_theme()
             self.refresh_list()
 
-        lang_var.trace_add("write", lambda *a: apply_lang_setting())
-
-        theme_var.trace_add("write", lambda *a: apply_theme_setting())
         win.wait_window()
 
     def _theme_btn_label(self):
@@ -1604,7 +1989,7 @@ class InstallCenter(tk.Tk):
         else:
             self.selected = set()
         self._refresh_colors()
-        self.sel_label.configure(text=_t("select_count", n=len(self.selected)))
+        self.sel_badge.set_text(_t("select_count", n=len(self.selected)))
 
     def clear_cache(self):
         if not os.path.isdir(self.cache_dir):
@@ -1671,6 +2056,7 @@ class InstallCenter(tk.Tk):
 
         self.running = True
         self.install_btn.configure(state="disabled")
+        self._progress_show(0)
 
         items = [r for r in self.rows if r[0] in self.selected]
         total = len(items)
@@ -1679,6 +2065,8 @@ class InstallCenter(tk.Tk):
             try:
                 for i, (name, ref, filename, mode, _src, _site) in enumerate(items):
                     self.after(0, self._log, _t("log_start", i=i + 1, total=total, name=name))
+                    base = i / total * 100
+                    span = 100 / total
                     if mode == "download":
                         src_path = resource_path(filename)
                         os.makedirs(_DOWNLOADS_DIR, exist_ok=True)
@@ -1687,6 +2075,7 @@ class InstallCenter(tk.Tk):
                         shutil.copy2(src_path, dest)
                         self.after(0, self._log, _t("log_copied_dl", dest=dest))
                         self.after(0, self._refresh_downloaded, (name, dest))
+                        self.after(0, self._progress_set, base + span)
                         continue
 
                     if mode == "local_install":
@@ -1695,23 +2084,26 @@ class InstallCenter(tk.Tk):
                                    _t("status_start_local", name=name, i=i + 1, total=total))
                         self.after(0, self._log, _t("log_installer", path=src_path))
                         run_elevated(src_path)
+                        self.after(0, self._progress_set, base + span)
                         continue
 
                     self.after(0, self._set_status, _t("status_downloading", name=name, i=i + 1, total=total))
 
-                    def make_progress(idx, name, self):
+                    def make_progress(idx, name, self, base, span):
                         def cb(fraction):
                             self.after(0, self._set_status,
                                        _t("status_download_pct", name=name,
                                           pct=f"{idx + fraction:.0%}"))
+                            self.after(0, self._progress_set, base + span * fraction)
                         return cb
 
                     path = download(ref, self.cache_dir, filename,
-                                    progress=make_progress(i, name, self))
+                                    progress=make_progress(i, name, self, base, span))
                     self.after(0, self._log, _t("log_downloaded", file=os.path.basename(path)))
                     self.after(0, self._refresh_downloaded, (name, path))
                     self.after(0, self._set_status, _t("status_start_install", name=name))
                     run_elevated(path)
+                    self.after(0, self._progress_set, base + span)
             except Exception as e:
                 self.after(0, self._log, _t("log_error", e=e))
             finally:
@@ -1721,8 +2113,38 @@ class InstallCenter(tk.Tk):
                 self.after(0, self._log, _t("log_done_all"))
                 self.running = False
                 self.after(0, lambda: self.install_btn.configure(state="normal"))
+                self.after(900, self._progress_hide)
 
         threading.Thread(target=bg_worker, daemon=True).start()
+
+    def _progress_show(self, value=0):
+        try:
+            self.progress.configure(value=value)
+            if not self._progress_visible:
+                # вставляем перед журналом, если он показан; иначе — в конец
+                if self.log_wrap.winfo_manager():
+                    self.progress.pack(fill="x", padx=18, pady=(0, 10),
+                                       before=self.log_wrap)
+                else:
+                    self.progress.pack(fill="x", padx=18, pady=(0, 10))
+                self._progress_visible = True
+        except Exception:
+            pass
+
+    def _progress_set(self, value):
+        try:
+            self.progress.configure(value=max(0, min(100, value)))
+        except Exception:
+            pass
+
+    def _progress_hide(self):
+        try:
+            if self._progress_visible:
+                self.progress.pack_forget()
+                self._progress_visible = False
+            self.progress.configure(value=0)
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
