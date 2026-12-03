@@ -565,7 +565,7 @@ def _sort_programs(items):
 
 PROGRAMS = _sort_programs([
     ("Telegram", "https://telegram.org/dl/desktop/win64", "TelegramDesktop.exe", "install", "telegram.org", "https://telegram.org"),
-    ("Google Chrome", "ChromeSetup.exe", "ChromeSetup.exe", "local_install", "google.com/chrome", "https://www.google.com/intl/ru_ru/chrome/"),
+    ("Google Chrome", "https://dl.google.com/chrome/install/latest/chrome_installer.exe", "ChromeSetup.exe", "install", "dl.google.com", "https://www.google.com/intl/ru_ru/chrome/"),
     ("Visual Studio Code", "https://update.code.visualstudio.com/latest/win32-x64-user/stable", "VSCodeSetup.exe", "install", "code.visualstudio.com", "https://code.visualstudio.com"),
     ("Discord", "https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64", "DiscordSetup.exe", "install", "discord.com", "https://discord.com"),
     ("Steam", "https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe", "SteamSetup.exe", "install", "store.steampowered.com", "https://store.steampowered.com"),
