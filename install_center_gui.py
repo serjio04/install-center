@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.request as urllib
 from urllib.error import HTTPError
 import tkinter as tk
@@ -603,7 +604,7 @@ DEFAULT_CACHE = os.path.join(BASE_DIR, "cache")
 
 def _load_config():
     """Загружает настройки из config.json рядом с exe (или возвращает значения по умолчанию)."""
-    defaults = {"theme": "dark", "lang": "ru", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": ""}
+    defaults = {"theme": "dark", "lang": "ru", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": "", "resolved": {}}
     try:
         if os.path.exists(CONFIG_FILE):
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -831,6 +832,53 @@ def _find_update(current_version, releases):
     if not best:
         return None
     return best[1], best[2], best[3]
+
+
+# Программы, у которых ссылка на установщик меняется от релиза к релизу.
+_DYNAMIC_SOURCES = {
+    "7-Zip": ("github", "ip7z/7zip", r"^7z\d+-x64\.exe$"),
+    "qBittorrent": ("github", "qbittorrent/qBittorrent", r"^qbittorrent_[\d.]+_x64_setup\.exe$"),
+    "OBS Studio": ("github", "obsproject/obs-studio", r"^OBS-Studio-[\d.]+-Windows-x64-Installer\.exe$"),
+    "ArtCraft": ("github", "storytold/craft-launcher", r"^artcraft-launcher-[\d.]+-windows-x64\.msi$"),
+    "NVIDIA App": ("nvidia", "https://www.nvidia.com/en-us/software/nvidia-app/", None),
+}
+
+RESOLVE_TTL = 6 * 3600
+
+
+def _get_json(url, timeout=15):
+    req = urllib.Request(url, headers={
+        "User-Agent": "InstallCenter/" + APP_VERSION,
+        "Accept": "application/vnd.github+json",
+    })
+    with urllib.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _latest_github_asset(repo, pattern):
+    """Прямая ссылка на подходящий ассет последнего релиза GitHub."""
+    import re
+    data = _get_json("https://api.github.com/repos/%s/releases/latest" % repo)
+    for asset in data.get("assets") or []:
+        name = asset.get("name") or ""
+        if re.match(pattern, name, re.I):
+            return asset.get("browser_download_url") or None
+    return None
+
+
+def _latest_nvidia_url(page_url):
+    """Ссылка на x64-установщик NVIDIA App с официальной страницы."""
+    import re
+    req = urllib.Request(page_url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    })
+    with urllib.urlopen(req, timeout=20) as resp:
+        html = resp.read().decode("utf-8", "replace")
+    found = re.findall(
+        r"https://us\.download\.nvidia\.com/nvapp/client/[^\"'\s]+/x64/NVIDIA_app_[^\"'\s]+_x64\.exe",
+        html,
+    )
+    return found[0] if found else None
 
 
 def _text_width(s):
@@ -1578,11 +1626,14 @@ class InstallCenter(tk.Tk):
     def _fetch_remote_sizes(self):
         """В фоне параллельно определяет размеры установщиков по ссылкам (Range 1 байт)."""
         targets = []
+        resolved = self.config.get("resolved") or {}
         for row in self.rows:
             name, ref, filename, mode, _src, _site = row
             if mode == "install" and isinstance(ref, str) and ref.startswith("http"):
+                entry = resolved.get(name) or {}
+                url = entry.get("url") or ref
                 if not self._sizes.get(name):
-                    targets.append((name, ref))
+                    targets.append((name, url))
         if not targets:
             return
 
@@ -2240,6 +2291,33 @@ class InstallCenter(tk.Tk):
         for idx in range(len(self.rows)):
             self._write_row(idx)
 
+    def _resolve_url(self, name, fallback):
+        """Актуальная ссылка на установщик: кэш 6 часов, иначе — запасная."""
+        entry = _DYNAMIC_SOURCES.get(name)
+        if not entry:
+            return fallback
+        cache = self.config.setdefault("resolved", {})
+        item = cache.get(name) or {}
+        now = time.time()
+        try:
+            fresh = item.get("url") and (now - float(item.get("ts") or 0) < RESOLVE_TTL)
+        except Exception:
+            fresh = False
+        if fresh:
+            return item["url"]
+        try:
+            if entry[0] == "github":
+                url = _latest_github_asset(entry[1], entry[2])
+            else:
+                url = _latest_nvidia_url(entry[1])
+            if url:
+                cache[name] = {"url": url, "ts": now}
+                _save_config(self.config)
+                return url
+        except Exception:
+            pass
+        return item.get("url") or fallback
+
     def run_selected(self):
         if not self.selected:
             messagebox.showinfo(APP_NAME, _t("none_selected"))
@@ -2298,6 +2376,7 @@ class InstallCenter(tk.Tk):
                             self.after(0, self._progress_set, base + span * fraction)
                         return cb
 
+                    ref = self._resolve_url(name, ref)
                     path = download(ref, self.cache_dir, filename,
                                     progress=make_progress(i, name, self, base, span))
                     self.after(0, self._log, _t("log_downloaded", file=os.path.basename(path)))
