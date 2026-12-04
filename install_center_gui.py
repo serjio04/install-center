@@ -124,6 +124,7 @@ LANG_STR = {
         "updates_available": "Доступна новая версия: {tag}",
         "updates_error": "Не удалось проверить обновления.",
         "updates_open": "Открыть релиз",
+        "log_silent_fallback": "Тихая установка не удалась: {name}. Запускаю обычную.",
         "silent_install": "Тихая установка",
         "close": "Закрыть",
     },
@@ -226,6 +227,7 @@ LANG_STR = {
         "updates_available": "New version available: {tag}",
         "updates_error": "Could not check for updates.",
         "updates_open": "Open release",
+        "log_silent_fallback": "Silent install failed: {name}. Running the normal installer.",
         "silent_install": "Silent install",
         "close": "Close",
     },
@@ -709,11 +711,11 @@ def download(url, dest_dir, filename=None, progress=None):
     return dest
 
 
-def run_elevated(path, workdir=None, args=None):
-    """Запускает установщик от имени администратора (UAC) и возвращает управление сразу.
+def run_elevated(path, workdir=None, args=None, wait=False):
+    """Запускает установщик от имени администратора (UAC).
 
-    Не ждём завершения установки (-Wait убран): иначе кнопка «Скачать» остаётся
-    заблокированной, пока открыт установщик/UAC-диалог.
+    wait=False — отдаёт управление сразу (обычная установка).
+    wait=True  — ждёт завершения и возвращает код выхода (тихая установка).
     """
     ps = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
     extra = ""
@@ -724,15 +726,28 @@ def run_elevated(path, workdir=None, args=None):
         arg_part = " -ArgumentList @({0})".format(
             ", ".join(_ps_quote(a) for a in args))
 
+    command = "Start-Process -FilePath {0}{1}{2} -Verb RunAs".format(
+        _ps_quote(path), arg_part, extra)
+    if wait:
+        command += " -Wait -PassThru | ForEach-Object { $_.ExitCode }"
+
     ps_args = [
         "-NoProfile", "-WindowStyle", "Hidden", "-NonInteractive",
-        "-ExecutionPolicy", "Bypass", "-Command",
-        "Start-Process -FilePath {0}{1}{2} -Verb RunAs".format(
-            _ps_quote(path), arg_part, extra),
+        "-ExecutionPolicy", "Bypass", "-Command", command,
     ]
 
     creationflags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
-    subprocess.Popen([ps] + ps_args, creationflags=creationflags)
+    if not wait:
+        subprocess.Popen([ps] + ps_args, creationflags=creationflags)
+        return None
+    try:
+        proc = subprocess.run([ps] + ps_args, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True,
+                              creationflags=creationflags, timeout=3600)
+        lines = (proc.stdout or "").strip().splitlines()
+        return int(lines[-1]) if lines else None
+    except Exception:
+        return None
 
 
 def _ps_quote(s):
@@ -2414,7 +2429,13 @@ class InstallCenter(tk.Tk):
                         self.after(0, self._set_status,
                                    _t("status_start_local", name=name, i=i + 1, total=total))
                         self.after(0, self._log, _t("log_installer", path=src_path))
-                        run_elevated(src_path, args=s_args)
+                        if s_args:
+                            rc = run_elevated(src_path, args=s_args, wait=True)
+                            if rc not in (0, None):
+                                self.after(0, self._log, _t("log_silent_fallback", name=name))
+                                run_elevated(src_path)
+                        else:
+                            run_elevated(src_path)
                         self.after(0, self._progress_set, base + span)
                         continue
 
@@ -2434,7 +2455,13 @@ class InstallCenter(tk.Tk):
                     self.after(0, self._log, _t("log_downloaded", file=os.path.basename(path)))
                     self.after(0, self._refresh_downloaded, (name, path))
                     self.after(0, self._set_status, _t("status_start_install", name=name))
-                    run_elevated(path, args=s_args)
+                    if s_args:
+                        rc = run_elevated(path, args=s_args, wait=True)
+                        if rc not in (0, None):
+                            self.after(0, self._log, _t("log_silent_fallback", name=name))
+                            run_elevated(path)
+                    else:
+                        run_elevated(path)
                     self.after(0, self._progress_set, base + span)
             except Exception as e:
                 self.after(0, self._log, _t("log_error", e=e))
