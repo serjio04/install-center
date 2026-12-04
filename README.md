@@ -55,7 +55,7 @@
 — стабильная версия (проверка установки на всех дисках ПК).
 
 **⬇️ [Скачать InstallCenter v1.1.2-beta](https://github.com/serjio04/install-center/releases/download/v1.1.2-beta/InstallCenter.exe)**
-— бета-версия (окна по центру, проверка обновлений).
+— бета-версия (окна по центру, проверка обновлений, актуальные ссылки, тихая установка).
 
 Также доступен раздел **[Releases](https://github.com/serjio04/install-center/releases)**
 со всеми версиями и историей изменений.
