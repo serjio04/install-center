@@ -124,6 +124,7 @@ LANG_STR = {
         "updates_available": "Доступна новая версия: {tag}",
         "updates_error": "Не удалось проверить обновления.",
         "updates_open": "Открыть релиз",
+        "silent_install": "Тихая установка",
         "close": "Закрыть",
     },
     "en": {
@@ -225,6 +226,7 @@ LANG_STR = {
         "updates_available": "New version available: {tag}",
         "updates_error": "Could not check for updates.",
         "updates_open": "Open release",
+        "silent_install": "Silent install",
         "close": "Close",
     },
 }
@@ -598,13 +600,33 @@ PROGRAMS = _sort_programs([
     ("INCY", "https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-windows-setup.exe", "incy-windows-setup.exe", "install", "github.com/INCY-DEV", "https://github.com/INCY-DEV/incy-platforms"),
 ])
 
+# Флаги тихой установки. Пустой список — установщик ставится обычным способом.
+SILENT_ARGS = {
+    "Telegram": ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+    "Google Chrome": ["/silent", "--do-not-launch-chrome"],
+    "Visual Studio Code": ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART",
+                           "/MERGETASKS=!runcode"],
+    "Discord": ["-s"],
+    "Steam": ["/S"],
+    "7-Zip": ["/S"],
+    "qBittorrent": ["/S"],
+    "Яндекс Браузер": ["--silent"],
+    "Яндекс Музыка": ["/S"],
+    "NVIDIA App": ["-s"],
+    "Happ": ["/S"],
+    "Behringer 2902 Driver": [],
+    "OBS Studio": ["/S"],
+    "ArtCraft": ["/qn"],
+    "INCY": ["/S"],
+}
+
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 DEFAULT_CACHE = os.path.join(BASE_DIR, "cache")
 
 
 def _load_config():
     """Загружает настройки из config.json рядом с exe (или возвращает значения по умолчанию)."""
-    defaults = {"theme": "dark", "lang": "ru", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": "", "resolved": {}}
+    defaults = {"theme": "dark", "lang": "ru", "cache_dir": DEFAULT_CACHE, "geometry": "", "settings_geometry": "", "help_geometry": "", "resolved": {}, "silent": False}
     try:
         if os.path.exists(CONFIG_FILE):
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -687,7 +709,7 @@ def download(url, dest_dir, filename=None, progress=None):
     return dest
 
 
-def run_elevated(path, workdir=None):
+def run_elevated(path, workdir=None, args=None):
     """Запускает установщик от имени администратора (UAC) и возвращает управление сразу.
 
     Не ждём завершения установки (-Wait убран): иначе кнопка «Скачать» остаётся
@@ -697,15 +719,20 @@ def run_elevated(path, workdir=None):
     extra = ""
     if workdir:
         extra = " -WorkingDirectory {0}".format(_ps_quote(workdir))
+    arg_part = ""
+    if args:
+        arg_part = " -ArgumentList @({0})".format(
+            ", ".join(_ps_quote(a) for a in args))
 
-    args = [
+    ps_args = [
         "-NoProfile", "-WindowStyle", "Hidden", "-NonInteractive",
         "-ExecutionPolicy", "Bypass", "-Command",
-        "Start-Process -FilePath {0}{1} -Verb RunAs".format(_ps_quote(path), extra),
+        "Start-Process -FilePath {0}{1}{2} -Verb RunAs".format(
+            _ps_quote(path), arg_part, extra),
     ]
 
     creationflags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
-    subprocess.Popen([ps] + args, creationflags=creationflags)
+    subprocess.Popen([ps] + ps_args, creationflags=creationflags)
 
 
 def _ps_quote(s):
@@ -1180,6 +1207,11 @@ class InstallCenter(tk.Tk):
             activeforeground=p["fg"], selectcolor=p["card"],
             highlightbackground=p["bg"],
         )
+        self.silent_chk.configure(
+            bg=p["bg"], fg=p["fg"], activebackground=p["bg"],
+            activeforeground=p["fg"], selectcolor=p["card"],
+            highlightbackground=p["bg"],
+        )
         self.list_header.configure(bg=p["bg"], fg=p["muted"])
         try:
             self.table_card.recolor()
@@ -1363,6 +1395,15 @@ class InstallCenter(tk.Tk):
         )
         self.auto_clear_chk.pack(side="right", padx=(0, 12))
 
+        self.silent_var = tk.BooleanVar(value=bool(self.config.get("silent", False)))
+        self.silent_chk = tk.Checkbutton(
+            self.actions, text=_t("silent_install"), variable=self.silent_var,
+            font=FONTS["small"], relief="flat", cursor="hand2",
+            onvalue=True, offvalue=False, bd=0, highlightthickness=0,
+            activebackground=self.C("bg"), command=self._save_silent,
+        )
+        self.silent_chk.pack(side="right", padx=(0, 14))
+
         # ---------- Заголовок списка ----------
         self.list_header = tk.Label(self, text=_t("available_header"),
                                     font=FONTS["small_bold"], fg=self.C("muted"),
@@ -1452,6 +1493,14 @@ class InstallCenter(tk.Tk):
                            highlightthickness=0, bg=self.C("log_bg"),
                            fg=self.C("muted"), wrap="word")
         self.log.pack(fill="both", expand=True, padx=8, pady=6)
+
+    def _save_silent(self):
+        """Запоминает выбор тихой установки между запусками."""
+        try:
+            self.config["silent"] = bool(self.silent_var.get())
+            _save_config(self.config)
+        except Exception:
+            pass
 
     def on_close(self):
         """Закрытие: сохраняем размер/позицию окна, останавливаем фоновые коллбэки."""
@@ -2346,6 +2395,9 @@ class InstallCenter(tk.Tk):
                     self.after(0, self._log, _t("log_start", i=i + 1, total=total, name=name))
                     base = i / total * 100
                     span = 100 / total
+                    s_args = None
+                    if getattr(self, "silent_var", None) and self.silent_var.get():
+                        s_args = SILENT_ARGS.get(name) or None
                     if mode == "download":
                         src_path = resource_path(filename)
                         os.makedirs(_DOWNLOADS_DIR, exist_ok=True)
@@ -2362,7 +2414,7 @@ class InstallCenter(tk.Tk):
                         self.after(0, self._set_status,
                                    _t("status_start_local", name=name, i=i + 1, total=total))
                         self.after(0, self._log, _t("log_installer", path=src_path))
-                        run_elevated(src_path)
+                        run_elevated(src_path, args=s_args)
                         self.after(0, self._progress_set, base + span)
                         continue
 
@@ -2382,7 +2434,7 @@ class InstallCenter(tk.Tk):
                     self.after(0, self._log, _t("log_downloaded", file=os.path.basename(path)))
                     self.after(0, self._refresh_downloaded, (name, path))
                     self.after(0, self._set_status, _t("status_start_install", name=name))
-                    run_elevated(path)
+                    run_elevated(path, args=s_args)
                     self.after(0, self._progress_set, base + span)
             except Exception as e:
                 self.after(0, self._log, _t("log_error", e=e))
