@@ -51,11 +51,8 @@
 Готовая программа для Windows скачивается из **Release** — никакой установки Python
 не требуется. Файл скачивается сразу (кнопкой, а не открывается в браузере).
 
-**⬇️ [Скачать InstallCenter v1.1.1](https://github.com/serjio04/install-center/releases/download/v1.1.1/InstallCenter.exe)**
-— стабильная версия (проверка установки на всех дисках ПК).
-
-**⬇️ [Скачать InstallCenter v1.1.2-beta](https://github.com/serjio04/install-center/releases/download/v1.1.2-beta/InstallCenter.exe)**
-— бета-версия (окна по центру, проверка обновлений, актуальные ссылки, тихая установка).
+**⬇️ [Скачать InstallCenter v1.1.3](https://github.com/serjio04/install-center/releases/download/v1.1.3/InstallCenter.exe)**
+— актуальная стабильная версия (обновлённый интерфейс и иконки, тёмная/светлая тема, поиск и адаптивная сетка).
 
 Также доступен раздел **[Releases](https://github.com/serjio04/install-center/releases)**
 со всеми версиями и историей изменений.
