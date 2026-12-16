@@ -7,8 +7,9 @@
 ## Возможности
 
 - Список программ из официальных источников (Telegram, Google Chrome, VS Code,
-  Discord, Steam, 7-Zip, qBittorrent, Яндекс Браузер, Яндекс Музыка, NVIDIA App, Happ,
-  Behringer Driver, OBS Studio, ArtCraft). Программы отсортированы по алфавиту:
+  Discord, Steam, 7-Zip, qBittorrent, Rufus, VLC Media Player, LibreOffice,
+  Яндекс Браузер, Яндекс Музыка, NVIDIA App, Happ, Behringer Driver, OBS Studio,
+  ArtCraft, INCY). Программы отсортированы по алфавиту:
   сначала латинские названия, затем кириллические.
 - **Адаптивный список** с колонками **Программа | Размер | Статус** (Treeview).
 - **Определение размера установщика** по ссылке (фоновый HTTP-запрос с `Range`),
@@ -22,6 +23,7 @@
 - Режимы: `install` (скачивание и установка), `download` (копирование встроенного
   файла в «Загрузки»), `local_install` (встроенный установщик из программы).
 - Тёмная / светлая тема / «как в системе», настраиваемая папка кэша.
+- **Проверка установленных программ** по реестру, папкам `Program Files` / `Program Files (x86)` / `%LOCALAPPDATA%`, а также по `C:\ProgramData` и ярлыкам в меню «Пуск» (включая `ProgramData\Microsoft\Windows\Start Menu\Programs`).
 - **Окно помнит размер и позицию** (и главное, и окно настроек).
 - **Уникальная иконка** приложения и настроек.
 - Лог операций, очистка кэша, авто-очистка после установки.
@@ -37,6 +39,9 @@
 | Steam | [store.steampowered.com](https://store.steampowered.com) |
 | 7-Zip | [7-zip.org](https://www.7-zip.org) |
 | qBittorrent | [qbittorrent.org](https://www.qbittorrent.org) |
+| Rufus | [rufus.ie](https://rufus.ie/ru/) |
+| VLC Media Player | [videolan.org/vlc](https://www.videolan.org/vlc/) |
+| LibreOffice | [libreoffice.org](https://www.libreoffice.org/) |
 | Yandex Browser | [browser.yandex.ru](https://browser.yandex.ru) |
 | Yandex Music | [music.yandex.ru](https://music.yandex.ru) |
 | NVIDIA App | [nvidia.com](https://www.nvidia.com/ru-ru/software/nvidia-app/) |
