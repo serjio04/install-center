@@ -5,7 +5,7 @@ a = Analysis(
     ['install_center_gui.py'],
     pathex=[],
     binaries=[],
-    datas=[('app.ico', '.'), ('icon64.png', '.'), ('settings_icon.png', '.'), ('BEHRINGER_2902_X64_2.8.40.zip', '.'), ('ChromeSetup.exe', '.')],
+    datas=[('app.ico', '.'), ('icon64.png', '.'), ('settings_icon.png', '.'), ('yandex_browser.png', '.'), ('BEHRINGER_2902_X64_2.8.40.zip', '.'), ('ChromeSetup.exe', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
