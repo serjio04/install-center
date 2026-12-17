@@ -1,2 +1,7 @@
-pillow>=10.0
-pyinstaller>=6.0
+# Install Center v1.2 — зависимости
+# UI: Qt 6 / QML через PySide6 (рендеринг на GPU)
+PySide6>=6.12.0
+
+# Сборка в .exe (опционально, только при сборке из исходников):
+#   pip install pyinstaller
+#   pyinstaller --noconfirm --clean InstallCenter-onefile.spec
