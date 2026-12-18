@@ -45,7 +45,7 @@ Rectangle {
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: root.collapsed ? "\uE744" : "\uE70E"   // ChevronUp / ChevronDown
+            text: root.collapsed ? "\uE744" : "\uE711"   // свёрнут: ChevronUp; развёрнут: крестик (скрыть)
             font.family: "Segoe MDL2 Assets"
             font.pixelSize: 12
             color: chMa.containsMouse ? theme.fg : theme.fgMuted
