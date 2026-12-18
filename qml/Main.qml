@@ -303,7 +303,11 @@ Window {
                 anchors.fill: parent
                 anchors.leftMargin: 20; anchors.rightMargin: 20
                 spacing: 8
-                Rectangle { width: 8; height: 8; radius: 4; color: backend.isInstalling ? theme.accent : theme.fgDisabled }
+                Rectangle { 
+                    width: 8; height: 8; radius: 4 
+                    color: backend.isInstalling ? theme.accent : theme.fgDisabled
+                    Behavior on color { ColorAnimation { duration: 200 } }
+                }
                 Text { text: backend.statusText; color: theme.fgSecondary; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight; renderType: Text.NativeRendering }
                 Text { text: "v" + backend.version; color: theme.fgMuted; font.pixelSize: 10; renderType: Text.NativeRendering }
             }
@@ -329,6 +333,11 @@ Window {
             color: theme.panel
             border.color: theme.borderStrong
             border.width: 1
+            
+            // Анимация появления
+            Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+            opacity: backend.isInstalling ? 1.0 : 0.0
 
             ColumnLayout {
                 anchors.fill: parent
