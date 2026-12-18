@@ -18,6 +18,8 @@ Rectangle {
     radius: circle ? width / 2 : 8
     color: ma.pressed ? theme.surfacePressed : (ma.containsMouse ? hoverBg : "transparent")
     Behavior on color { ColorAnimation { duration: 90 } }
+    scale: ma.pressed ? 0.95 : (ma.containsMouse ? 1.05 : 1.0)
+    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
     Text {
         id: ico
