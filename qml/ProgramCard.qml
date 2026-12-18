@@ -204,6 +204,9 @@ Rectangle {
             color: root.sel ? theme.accent : "transparent"
             border.color: root.sel ? theme.accent : theme.borderStrong
             border.width: root.sel ? 0 : 1.5
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on border.color { ColorAnimation { duration: 120 } }
+            
             Text {
                 anchors.centerIn: parent
                 text: "\uE73E"
@@ -211,6 +214,8 @@ Rectangle {
                 font.pixelSize: 11
                 color: "#ffffff"
                 visible: root.sel
+                scale: root.sel ? 1.0 : 0.0
+                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
             }
         }
 
