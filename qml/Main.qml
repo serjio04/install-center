@@ -17,14 +17,21 @@ Window {
     property bool settingsOpen: false
     property bool helpOpen: false
 
-    ColumnLayout {
+    // Каркас окна на якорях (не ColumnLayout): в этой сборке Qt лейаут
+    // ненадёжно пересчитывается при смене высоты журнала, из-за чего список
+    // программ уезжал под панель журнала. Якоря пересчитываются мгновенно:
+    // content.bottom -> logPanel.top, и список всегда заканчивается над журналом.
+    Item {
+        id: frame
         anchors.fill: parent
-        spacing: 0
 
         // ================= ШАПКА =================
         Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 68
+            id: header
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 68
             color: theme.header
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.border }
 
@@ -97,8 +104,11 @@ Window {
 
         // ================= ТУЛБАР =================
         Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 54
+            id: toolbar
+            anchors.top: header.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 54
             color: theme.bg
 
             RowLayout {
@@ -180,11 +190,15 @@ Window {
 
         // ================= КОНТЕНТ =================
         ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 12
-            Layout.topMargin: 4
+            id: content
+            anchors.top: toolbar.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: backend.isInstalling ? progressPanel.top : logPanel.top
+            anchors.leftMargin: 20
+            anchors.rightMargin: 12
+            anchors.topMargin: 4
+            anchors.bottomMargin: 6
             spacing: 2
 
             // заголовок списка + кнопка обновления размеров/статусов
@@ -209,6 +223,7 @@ Window {
 
                 GridView {
                     id: grid
+                    objectName: "programsGrid"
                     anchors.fill: parent
                     anchors.rightMargin: 10
                     bottomMargin: 6
@@ -260,17 +275,23 @@ Window {
 
         // ================= ЖУРНАЛ =================
         LogPanel {
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 12
-            Layout.topMargin: 6
-            Layout.bottomMargin: 4
+            id: logPanel
+            objectName: "logPanel"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: statusBar.top
+            anchors.leftMargin: 20
+            anchors.rightMargin: 12
+            anchors.bottomMargin: 6
         }
 
         // ================= СТАТУС-БАР =================
         Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 30
+            id: statusBar
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 30
             color: theme.panel
             Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: theme.border }
 
@@ -283,86 +304,85 @@ Window {
                 Text { text: "v" + backend.version; color: theme.fgMuted; font.pixelSize: 10; renderType: Text.NativeRendering }
             }
         }
-    }
 
-    // ============ ПРОГРЕСС ЗАГРУЗКИ (оверлей поверх статус-бара) ============
-    // Сделан оверлеем (а не элементом ColumnLayout): лейаут в этой сборке Qt
-    // ненадёжно реfloуится при смене высоты, а оверлей с фикс. высотой и
-    // visible=isInstalling показывается гарантированно.
-    Rectangle {
-        id: progressPanel
-        objectName: "progressPanel"
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: 20
-        anchors.rightMargin: 12
-        anchors.bottomMargin: 32          // сразу над статус-баром (30px)
-        height: 48
-        visible: backend.isInstalling
-        z: 100
-        clip: true
-        radius: 10
-        color: theme.panel
-        border.color: theme.borderStrong
-        border.width: 1
+        // ============ ПРОГРЕСС ЗАГРУЗКИ (между списком и журналом) ============
+        // Сиблинг logPanel внутри frame: content.bottom -> progressPanel.top,
+        // progressPanel.bottom -> logPanel.top. Никогда не перекрывает журнал
+        // и не «уезжает» под него: список прижат к верху прогресс-панели.
+        Rectangle {
+            id: progressPanel
+            objectName: "progressPanel"
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: logPanel.top
+            anchors.leftMargin: 20
+            anchors.rightMargin: 12
+            anchors.bottomMargin: 6
+            height: backend.isInstalling ? 48 : 0
+            visible: backend.isInstalling
+            clip: true
+            radius: 10
+            color: theme.panel
+            border.color: theme.borderStrong
+            border.width: 1
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            anchors.topMargin: 7
-            anchors.bottomMargin: 8
-            spacing: 6
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: 7
+                anchors.bottomMargin: 8
+                spacing: 6
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 9
-                Text {
-                    text: "\uE896"
-                    font.family: "Segoe MDL2 Assets"
-                    font.pixelSize: 15
-                    color: theme.accent
-                }
-                Text {
-                    text: {
-                        var ph = backend.currentPhase
-                        var nm = backend.currentName
-                        var lbl = ph === "install" ? backend.t("phase_install")
-                                : ph === "copy" ? backend.t("phase_copy")
-                                : backend.t("phase_download")
-                        return nm ? (lbl + " · " + nm) : lbl
-                    }
-                    color: theme.fg
-                    font.pixelSize: 12
-                    font.bold: true
-                    elide: Text.ElideRight
+                RowLayout {
                     Layout.fillWidth: true
-                    renderType: Text.NativeRendering
+                    spacing: 9
+                    Text {
+                        text: "\uE896"
+                        font.family: "Segoe MDL2 Assets"
+                        font.pixelSize: 15
+                        color: theme.accent
+                    }
+                    Text {
+                        text: {
+                            var ph = backend.currentPhase
+                            var nm = backend.currentName
+                            var lbl = ph === "install" ? backend.t("phase_install")
+                                    : ph === "copy" ? backend.t("phase_copy")
+                                    : backend.t("phase_download")
+                            return nm ? (lbl + " · " + nm) : lbl
+                        }
+                        color: theme.fg
+                        font.pixelSize: 12
+                        font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        renderType: Text.NativeRendering
+                    }
+                    Text {
+                        text: Math.round(backend.currentPercent) + "%"
+                        color: theme.accentText
+                        font.pixelSize: 13
+                        font.bold: true
+                        renderType: Text.NativeRendering
+                    }
                 }
-                Text {
-                    text: Math.round(backend.currentPercent) + "%"
-                    color: theme.accentText
-                    font.pixelSize: 13
-                    font.bold: true
-                    renderType: Text.NativeRendering
-                }
-            }
 
-            Rectangle {
-                Layout.fillWidth: true
-                height: 8
-                radius: 4
-                color: theme.bgAlt
-                clip: true
                 Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: parent.width * (backend.currentPercent / 100.0)
-                    color: theme.accent
+                    Layout.fillWidth: true
+                    height: 8
                     radius: 4
-                    Behavior on width { NumberAnimation { duration: 120 } }
+                    color: theme.bgAlt
+                    clip: true
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: parent.width * (backend.currentPercent / 100.0)
+                        color: theme.accent
+                        radius: 4
+                        Behavior on width { NumberAnimation { duration: 120 } }
+                    }
                 }
             }
         }

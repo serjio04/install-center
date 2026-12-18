@@ -6,7 +6,7 @@ import QtQuick
 // Qt — у mouse-события нет абсолютных координат, только относительные x/y.)
 Rectangle {
     id: root
-    property bool collapsed: false
+    property bool collapsed: true   // по умолчанию свёрнут — списку больше места; разворачивается шевроном
     property int expandedHeight: 150        // текущая высота в развёрнутом виде (регулируемая)
     readonly property int minH: 90
     readonly property int maxH: 360
@@ -16,7 +16,7 @@ Rectangle {
     border.color: theme.border
     border.width: 1
     radius: 10
-    implicitHeight: collapsed ? 38 : expandedHeight
+    height: collapsed ? 38 : expandedHeight
     clip: true
 
     // --- шапка ---
