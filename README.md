@@ -1,146 +1,102 @@
 # Install Center
 
-Графическое приложение для скачивания и установки популярных программ напрямую
-с их официальных сайтов. Начиная с **v1.2** интерфейс полностью переработан на
-**PySide6 (Qt 6) + QML** с GPU-рендерингом — программа стала заметно быстрее и
-плавнее. Собирается в автономный `.exe` (PyInstaller) и не требует установки
-Python или библиотек на целевой ПК.
+> **Установите базовый набор программ для Windows в одном приложении.**
+>
+> Install Center скачивает программы с официальных источников, показывает их статус и размер, а затем устанавливает выбранные приложения по очереди.
 
-## Возможности
+<p align="center">
+  <a href="https://github.com/serjio04/install-center/releases/download/v1.2.0/InstallCenter.exe"><strong>⬇ Скачать Install Center v1.2</strong></a>
+  ·
+  <a href="https://github.com/serjio04/install-center/releases">Все релизы</a>
+</p>
 
-- **Плавный интерфейс на Qt 6 / QML** — GPU-рендеринг, анимации, быстрый
-  отзывчивый ресайз окна без «дёрганий» и наезжания элементов.
-- **18 программ с официальных источников** (см. таблицу ниже). Always-последние
-  версии: ссылки на актуальные сборки подтягиваются автоматически (GitHub API и
-  официальные сайты), а при установке версия перепроверяется заново.
-- **Карточки программ** с логотипом, описанием, статусом установки, размером
-  и кнопкой действия («Открыть сайт» / «Установить» / «В Загрузки»).
-- **Прогресс-бар загрузки** — имя программы, фаза (скачивание / установка /
-  копирование) и точный процент.
-- **Определение статуса установки** по реестру, папкам `Program Files` /
-  `Program Files (x86)` / `%LOCALAPPDATA%`, `C:\ProgramData` и ярлыкам меню
-  «Пуск». Статус «В наличии» / «Скачан» / «Установлено» + размер.
-- **Скачивание с прогрессом и отменой** (`Esc` / кнопка «Отменить»):
-  незавершённый `.part` удаляется, очередь прерывается.
-- **Тихая установка** ( `/S`, `/VERYSILENT`, `/qn` и др.) и запуск установщика
-  от имени администратора (UAC).
-- **Панель журнала операций** — сворачиваемая, **регулируемая по высоте колесом
-  мыши**, с очисткой. Всплывающие уведомления (тосты), тултипы.
-- **Поиск** по названию/описанию в реальном времени. **Адаптивная сетка**
-  карточек (1–4 колонки по ширине окна).
-- **Тёмная / светлая / системная тема** — переключение на месте, без пересборки
-  интерфейса (сохраняются прокрутка и выбор).
-- **Локализация ru / en.** Настройка папки кэша, авто-очистка после установки.
-- **Иконки программ** подгружаются с официальных сайтов и кэшируются; при
-  недоступности сети — аккуратный фолбэк с буквой и фирменным градиентом.
-- **Проверка обновлений самого Install Center** через GitHub Releases.
+<p align="center">
+  <img src="assets/screenshot-main.png" alt="Главное окно Install Center: поиск, карточки программ, статусы установки и журнал операций" width="900">
+</p>
 
-## Список программ
+<p align="center"><sub>Главное окно Install Center · тёмная тема</sub></p>
 
-| Программа | Источник |
+## Что умеет
+
+- **18 программ** с официальных сайтов и репозиториев. Где источник предоставляет подходящий механизм, ссылка на актуальный установщик определяется перед загрузкой.
+- **Установка пакетом** с индикатором текущей программы, этапа и процента загрузки. Ошибка одного установщика отображается в журнале, остальные выбранные программы продолжают обрабатываться.
+- **Тихая установка**, запрос прав через UAC, отмена операции и автоочистка кэша.
+- **Карточки программ** с поиском, описаниями, иконками, размерами, статусом установки и кнопкой перехода на сайт.
+- **Журнал операций** можно сворачивать и менять его высоту колесом мыши.
+- **Тёмная, светлая и системная темы**, русский и английский языки.
+- **Проверка установленных программ** по системным данным Windows, настройка папки кэша и проверка обновлений Install Center.
+- Интерфейс на **PySide6 / Qt Quick (QML)** с адаптивной сеткой и плавной отрисовкой.
+
+## Каталог программ
+
+| Программа | Официальный источник |
 |---|---|
-| Telegram | [telegram.org](https://telegram.org) |
-| Google Chrome | [google.com/chrome](https://www.google.com/chrome) |
-| Visual Studio Code | [code.visualstudio.com](https://code.visualstudio.com) |
-| Discord | [discord.com](https://discord.com) |
-| Steam | [store.steampowered.com](https://store.steampowered.com) |
-| 7-Zip | [7-zip.org](https://www.7-zip.org) |
-| qBittorrent | [qbittorrent.org](https://www.qbittorrent.org) |
-| Rufus | [rufus.ie](https://rufus.ie/ru/) |
-| VLC Media Player | [videolan.org/vlc](https://www.videolan.org/vlc/) |
+| 7-Zip | [7-zip.org](https://www.7-zip.org/) |
+| ArtCraft | [GitHub](https://github.com/storytold/craft-launcher) |
+| Behringer 2902 Driver | [behringer.com](https://www.behringer.com/) |
+| Discord | [discord.com](https://discord.com/) |
+| Google Chrome | [google.com/chrome](https://www.google.com/chrome/) |
+| Happ | [GitHub](https://github.com/Happ-proxy/happ-desktop) |
+| INCY | [GitHub](https://github.com/INCY-DEV/incy-platforms) |
 | LibreOffice | [libreoffice.org](https://www.libreoffice.org/) |
-| Яндекс Браузер | [browser.yandex.ru](https://browser.yandex.ru) |
-| Яндекс Музыка | [music.yandex.ru](https://music.yandex.ru) |
-| NVIDIA App | [nvidia.com](https://www.nvidia.com/ru-ru/software/nvidia-app/) |
-| Happ | [github.com/Happ-proxy](https://github.com/Happ-proxy/happ-desktop) |
-| Behringer 2902 Driver | [behringer.com](https://www.behringer.com) |
-| OBS Studio | [obsproject.com](https://obsproject.com) |
-| ArtCraft | [github.com/storytold](https://github.com/storytold/craft-launcher) |
-| INCY | [github.com/INCY-DEV](https://github.com/INCY-DEV/incy-platforms) |
+| NVIDIA App | [nvidia.com](https://www.nvidia.com/software/nvidia-app/) |
+| OBS Studio | [obsproject.com](https://obsproject.com/) |
+| qBittorrent | [qbittorrent.org](https://www.qbittorrent.org/) |
+| Rufus | [rufus.ie](https://rufus.ie/) |
+| Steam | [store.steampowered.com](https://store.steampowered.com/) |
+| Telegram | [telegram.org](https://telegram.org/) |
+| Visual Studio Code | [code.visualstudio.com](https://code.visualstudio.com/) |
+| VLC Media Player | [videolan.org](https://www.videolan.org/vlc/) |
+| Яндекс Браузер | [browser.yandex.ru](https://browser.yandex.ru/) |
+| Яндекс Музыка | [music.yandex.ru](https://music.yandex.ru/) |
 
-## 📥 Скачивание
+## Установка
 
-Готовая программа для Windows скачивается из **Release** — никакой установки
-Python или библиотек не требуется.
+1. Скачайте **[InstallCenter.exe из релиза v1.2](https://github.com/serjio04/install-center/releases/download/v1.2.0/InstallCenter.exe)**.
+2. Запустите файл в Windows 10 или Windows 11. Установки Python не требуется.
+3. Выберите программы и нажмите **«Скачать и установить»**. Для установки Windows может запросить подтверждение UAC.
 
-**⬇️ [Скачать InstallCenter v1.2](https://github.com/serjio04/install-center/releases/download/v1.2.0/InstallCenter.exe)**
-— переработанный интерфейс на Qt 6 / QML (плавность, GPU-рендер), прогресс-бар
-загрузки, всегда последние версии программ, регулируемая панель журнала.
-
-Также доступен раздел **[Releases](https://github.com/serjio04/install-center/releases)**
-со всеми версиями и историей изменений.
-
-**Инструкция:** [как пользоваться программой](INSTRUCTION.md) — запуск,
-установка, тихий режим, настройки и частые вопросы.
-
-### Как установить
-
-1. Нажмите кнопку выше — браузер скачает `InstallCenter.exe` из Release.
-2. Запустите `.exe` — это автономное приложение, установка не нужна.
-3. Для последующих запусков можно вынести ярлык на рабочий стол или в меню «Пуск».
-
-> **SmartScreen / антивирус.** Файл собирается PyInstaller и не подписан
-> цифровой подписью, поэтому Windows SmartScreen и антивирусы могут показывать
-> предупреждение. Нажмите **«Подробнее» → «Выполнить в любом случае»**.
-
-> **Примечание.** Установщик Behringer (`BEHRINGER_2902_X64_2.8.40.zip`)
-> **встроен в собранный бинарник** и отдельно скачивать/класть рядом не нужно.
-> В репозиторий он намеренно не включён (крупный бинарный файл, см.
-> `.gitignore`). При сборке из исходников положите его локально в корень проекта.
+> Windows SmartScreen может предупредить о неизвестном издателе: приложение собрано PyInstaller и не подписано кодовым сертификатом.
 
 ## Запуск из исходников
 
-```bash
-pip install -r requirements.txt   # PySide6
+```powershell
+python -m pip install -r requirements.txt
 python main.py
 ```
 
-## Сборка в exe (PyInstaller)
+Для сборки нужен PyInstaller:
 
-```bash
-pip install pyinstaller
+```powershell
+python -m pip install pyinstaller
 
-# один файл (удобно переносить):
+# Один переносимый exe; стартует с распаковкой во временную папку
 pyinstaller --noconfirm --clean InstallCenter-onefile.spec
-# → dist/InstallCenter.exe
 
-# или папкой (быстрый старт, без распаковки):
+# Или папка с exe и библиотеками; запускается быстрее
 pyinstaller --noconfirm --clean InstallCenter.spec
-# → dist/InstallCenter/InstallCenter.exe
 ```
 
-Спеки pakуют `qml/`, `assets/`, `core/`, `backend.py`, иконки и встроенный
-установщик Behringer. Неиспользуемые тяжёлые модули Qt (WebEngine/Chromium и
-др.) вычищаются фильтром в спеке, а runtime Visual C++ (msvcp140/concrt140)
-встраивается явно — для запуска на «чистой» Windows.
+Архив драйвера Behringer `BEHRINGER_2902_X64_2.8.40.zip` не хранится в Git. Для сборки с поддержкой этого пункта каталога положите архив в корень проекта; в опубликованном exe он уже включён.
 
 ## Структура проекта
 
+```text
+main.py                     запуск приложения
+backend.py                  мост между Python и QML
+core/logic.py               каталог, загрузка, установка и системные проверки
+qml/                        интерфейс и компоненты
+assets/                     иконки приложения и скриншот для README
+InstallCenter-onefile.spec  сборка в один exe
+InstallCenter.spec          сборка в папку
+legacy/                     исходная версия на tkinter
 ```
-main.py                    # точка входа (QGuiApplication + QQmlApplicationEngine)
-backend.py                 # QObject-мост между Python-логикой и QML
-core/logic.py              # чистая логика: список программ, загрузка, детект, версии
-qml/                       # интерфейс (Main, ProgramCard, Theme, диалоги, панель журнала)
-assets/                    # иконки приложения (app.ico, icon64.png)
-InstallCenter-onefile.spec # сборка в один .exe
-InstallCenter.spec         # сборка в папку (onedir)
-legacy/                    # исходная версия на tkinter (v1.1.x)
-dist/                      # собранный бинарник
-```
 
-## Настройки
+Настройки сохраняются в `config.json` рядом с приложением. По умолчанию установщики кэшируются в папке `cache`, иконки — в `%LOCALAPPDATA%\InstallCenter\icons`.
 
-- **`config.json`** создаётся рядом с exe и хранит тему, язык, папку кэша,
-  кэш разрешённых ссылок на последние версии и размеры.
-- Папка кэша по умолчанию — `cache` рядом с exe (скачанные установщики).
-- Иконки кэшируются в `%LOCALAPPDATA%\InstallCenter\icons`.
+## История
 
-## История версий
+- **v1.2** — интерфейс на PySide6 / QML, прогресс загрузки, журнал с изменяемой высотой, обновление источников установщиков, исправления установки и кэширования.
+- **v1.1.3** — версия на tkinter: поиск, темы, адаптивная сетка, журнал и отмена скачивания.
 
-- **v1.2** — переработка интерфейса на PySide6 (Qt 6) + QML: GPU-рендеринг и
-  плавность, прогресс-бар загрузки, проверка последних версий при установке,
-  регулируемая панель журнала, укрупнённые шрифты, самодостаточный `.exe`
-  (встроен VC++ runtime), уменьшенный размер и ускоренный запуск.
-- **v1.1.3** — обновлённый интерфейс на tkinter, отмена скачивания, мгновенное
-  переключение темы, поиск, адаптивная сетка, журнал и тосты, иконки с кэшем.
-- Более ранние версии — см. [Releases](https://github.com/serjio04/install-center/releases).
+[История релизов](https://github.com/serjio04/install-center/releases) · [Инструкция](INSTRUCTION.md)
