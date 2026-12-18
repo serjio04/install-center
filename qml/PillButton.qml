@@ -19,16 +19,18 @@ Rectangle {
     readonly property color _hover: kind === "primary" ? theme.accentHover
                                  : kind === "danger" ? Qt.darker(theme.danger, 1.12)
                                  : kind === "ghost" ? theme.chipBg : theme.surfaceHover
-    readonly property color _fg: (kind === "primary" || kind === "danger") ? "#ffffff" : theme.fg
+    readonly property color _fg: !root.active ? theme.fgSecondary
+                                 : ((kind === "primary" || kind === "danger") ? "#ffffff" : theme.fg)
 
     implicitHeight: 34
     implicitWidth: row.implicitWidth + (icon !== "" ? 32 : 26)
     radius: 8
     color: !root.active ? theme.surfacePressed : (ma.containsMouse ? _hover : _fill)
-    border.color: (kind === "secondary" || kind === "ghost") ? theme.border : "transparent"
+    border.color: !root.active ? theme.borderStrong : ((kind === "secondary" || kind === "ghost") ? theme.border : "transparent")
     border.width: 1
-    opacity: active ? 1.0 : 0.5
+    opacity: 1.0
     Behavior on color { ColorAnimation { duration: 90 } }
+    Behavior on opacity { NumberAnimation { duration: 150 } }
 
     Row {
         id: row
