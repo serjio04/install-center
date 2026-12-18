@@ -21,8 +21,10 @@ from backend import Backend
 def main():
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Install Center")
-    app.setApplicationVersion("1.1.3")
     app.setOrganizationName("InstallCenter")
+
+    backend = Backend()
+    app.setApplicationVersion(backend.version)
 
     # Иконка приложения (панель задач)
     for cand in (os.path.join(BASE, "assets", "app.ico"),
@@ -31,7 +33,6 @@ def main():
             app.setWindowIcon(QIcon(cand))
             break
 
-    backend = Backend()
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("backend", backend)
 

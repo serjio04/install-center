@@ -175,6 +175,7 @@ Rectangle {
             border.width: 1
 
             Image {
+                id: programIcon
                 anchors.centerIn: parent
                 width: 32; height: 32
                 source: (root.item && root.item.hasIcon) ? root.item.iconPath : ""
@@ -189,7 +190,7 @@ Rectangle {
                 color: root.item ? root.item.color1 : theme.accent
                 font.pixelSize: 18
                 font.bold: true
-                visible: !(root.item && root.item.hasIcon)
+                visible: !programIcon.visible
             }
         }
 

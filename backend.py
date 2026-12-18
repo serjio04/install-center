@@ -10,9 +10,11 @@ import os
 import io
 import time
 import json
+import re
 import shutil
 import threading
 import urllib.request as urllib
+from urllib.parse import urljoin
 from urllib.error import HTTPError
 
 from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
@@ -143,6 +145,8 @@ class ProgramItem(QObject):
 
     @Slot()
     def toggle(self):
+        if self._b._running:
+            return
         self._selected = not self._selected
         self.selectedChanged.emit()
         self._b._selection_changed()
@@ -210,7 +214,7 @@ class Backend(QObject):
     _sig_status = Signal(str)
     _sig_log = Signal(str, str)
     _sig_download_done = Signal(str, str)
-    _sig_install_done = Signal(bool)
+    _sig_install_done = Signal(bool, bool)  # cancelled, had_errors
     _sig_icon_done = Signal(str)
     _sig_size_done = Signal(str, int)
     _sig_update_done = Signal(bool, str, str, str)  # (found, tag, url, err)
@@ -218,6 +222,7 @@ class Backend(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._destroyed = False
+        self._cfg_lock = threading.RLock()
         self.cfg = L._load_config()
         self._lang = self.cfg.get("lang", "ru")
         L._set_lang(self._lang)
@@ -256,7 +261,11 @@ class Backend(QObject):
         self._by_name = {it.g_name(): it for it in self._items}
         self._running = False
         self._cancel_event = None
-        self._status = self.t("ready")
+        if self._running:
+            self._status = self.t("cancelling" if self._cancel_event and self._cancel_event.is_set()
+                                  else "installing")
+        else:
+            self._status = self.t("ready")
         self._progress = 0.0
         # текущая загружаемая/устанавливаемая программа (для прогресс-бара)
         self._current_name = ""
@@ -300,6 +309,12 @@ class Backend(QObject):
     def g_checkingUpdates(self): return self._checking_updates
     def g_updateStatus(self):   return self._update_status
     def g_updateUrl(self):      return self._update_url
+
+    def _save_cfg(self, updates=None):
+        with self._cfg_lock:
+            if updates:
+                self.cfg.update(updates)
+            L._save_config(self.cfg)
 
     def g_selectedCount(self):
         return sum(1 for it in self._items if it.g_selected())
@@ -388,8 +403,7 @@ class Backend(QObject):
             return
         self._theme_choice = choice
         self._real_theme = L._resolve_theme(choice)
-        self.cfg["theme"] = choice
-        L._save_config(self.cfg)
+        self._save_cfg({"theme": choice})
         self.themeChanged.emit()
 
     @Slot(str)
@@ -398,8 +412,7 @@ class Backend(QObject):
             return
         self._lang = lang
         L._set_lang(lang)
-        self.cfg["lang"] = lang
-        L._save_config(self.cfg)
+        self._save_cfg({"lang": lang})
         self.descriptions = L._build_descriptions()
         self._status = self.t("ready")
         self.langChanged.emit()
@@ -417,12 +430,16 @@ class Backend(QObject):
     # ================= выбор =================
     @Slot()
     def selectAll(self):
+        if self._running:
+            return
         for it in self.g_programs():
             if not it.g_selected():
                 it.toggle()
 
     @Slot()
     def deselectAll(self):
+        if self._running:
+            return
         for it in self.g_programs():
             if it.g_selected():
                 it.toggle()
@@ -433,29 +450,30 @@ class Backend(QObject):
     # ================= настройки =================
     @Slot(bool)
     def setSilent(self, v):
+        if self._running:
+            return
         self._silent = bool(v)
-        self.cfg["silent"] = self._silent
-        L._save_config(self.cfg)
+        self._save_cfg({"silent": self._silent})
         self.silentChanged.emit()
 
     @Slot(bool)
     def setAutoClear(self, v):
+        if self._running:
+            return
         self._auto_clear = bool(v)
-        self.cfg["auto_clear"] = self._auto_clear
-        L._save_config(self.cfg)
+        self._save_cfg({"auto_clear": self._auto_clear})
         self.autoClearChanged.emit()
 
     @Slot(str, result=bool)
     def setCacheDir(self, path):
-        if not path:
+        if self._running or not path:
             return False
         try:
             os.makedirs(path, exist_ok=True)
         except Exception:
             return False
         self.cache_dir = path
-        self.cfg["cache_dir"] = path
-        L._save_config(self.cfg)
+        self._save_cfg({"cache_dir": path})
         self._reset_sizes()
         self.cacheDirChanged.emit()
         self._log(self._tr("cache_changed", d=path), "info")
@@ -463,39 +481,100 @@ class Backend(QObject):
 
     @Slot()
     def resetCacheDir(self):
+        if self._running:
+            return
+        try:
+            os.makedirs(L.DEFAULT_CACHE, exist_ok=True)
+        except OSError as e:
+            message = self._tr("cache_clear_fail", e=e)
+            self._log(message, "danger")
+            self._show_toast(message, "danger")
+            return
         self.cache_dir = L.DEFAULT_CACHE
-        self.cfg["cache_dir"] = L.DEFAULT_CACHE
-        L._save_config(self.cfg)
+        self._save_cfg({"cache_dir": L.DEFAULT_CACHE})
         self._reset_sizes()
         self.cacheDirChanged.emit()
 
     @Slot(result=bool)
     def clearCache(self):
+        if self._running:
+            self._show_toast(self.t("busy"), "warning")
+            return False
         if not os.path.isdir(self.cache_dir):
             self._show_toast(self.t("cache_clear_empty"), "info")
             return False
         try:
             entries = os.listdir(self.cache_dir)
-        except Exception:
+        except OSError as e:
+            message = self._tr("cache_read_fail", e=e)
+            self._log(message, "danger")
+            self._show_toast(message, "danger")
             return False
         if not entries:
             self._show_toast(self.t("cache_clear_empty"), "info")
             return False
         try:
-            shutil.rmtree(self.cache_dir, ignore_errors=True)
+            shutil.rmtree(self.cache_dir)
             os.makedirs(self.cache_dir, exist_ok=True)
-        except Exception:
+        except OSError as e:
+            message = self._tr("cache_clear_fail", e=e)
+            self._log(message, "danger")
+            self._show_toast(message, "danger")
             return False
         self._reset_sizes()
         self._show_toast(self.t("cache_cleared"), "success")
         self._log(self.t("cache_cleared"), "success")
         return True
 
+    @Slot(str)
+    def copyToDownloads(self, name):
+        if self._running:
+            self._show_toast(self.t("busy"), "warning")
+            return
+        item = self._by_name.get(name)
+        if not item or item.g_mode() != "download":
+            return
+        try:
+            source = L.resource_path(item._filename)
+            if not os.path.isfile(source):
+                raise FileNotFoundError(source)
+            os.makedirs(L._DOWNLOADS_DIR, exist_ok=True)
+            destination = os.path.join(L._DOWNLOADS_DIR, item._filename)
+            shutil.copy2(source, destination)
+            size = os.path.getsize(destination)
+            self._sizes[name] = size
+            item.set_size(size)
+            self._log(self._tr("log_copied_dl", dest=destination), "success")
+            self._show_toast(self.t("toast_copied"), "success")
+        except Exception as e:
+            self._log(self._tr("log_error", e=e), "danger")
+            self._show_toast(self._tr("log_error", e=e), "danger")
+
+    @Slot(str)
+    def installLocal(self, name):
+        if self._running:
+            self._show_toast(self.t("busy"), "warning")
+            return
+        item = self._by_name.get(name)
+        if not item or item.g_mode() != "local_install":
+            return
+        try:
+            installer = L.resource_path(item._filename)
+            if not os.path.isfile(installer):
+                raise FileNotFoundError(installer)
+            L.run_elevated(installer)
+            self._log(self._tr("log_installer", path=installer), "info")
+        except Exception as e:
+            self._log(self._tr("log_error", e=e), "danger")
+            self._show_toast(self._tr("log_error", e=e), "danger")
+
     def _reset_sizes(self):
+        self._sizes.clear()
         for row in L.PROGRAMS:
             sz = L._size_for_row(row, self.cache_dir)
             if sz is not None:
                 self._sizes[row[0]] = sz
+        self._save_cfg({"sizes": dict(self._sizes)})
         for it in self._items:
             it.notify()
 
@@ -618,10 +697,7 @@ class Backend(QObject):
                 pass
         # сохраняем кэш размеров
         try:
-            cs = self.cfg.setdefault("sizes", {})
-            for n, s in self._sizes.items():
-                cs[n] = s
-            L._save_config(self.cfg)
+            self._save_cfg({"sizes": dict(self._sizes)})
         except Exception:
             pass
 
@@ -727,16 +803,30 @@ class Backend(QObject):
 
         def worker():
             cancelled = False
+            had_errors = False
             try:
                 total = len(rows)
-                for i, (name, ref, filename, mode, _s, _site) in enumerate(rows):
-                    if self._destroyed or cancel.is_set():
-                        cancelled = True
-                        break
+
+                def run_installer(path, args, name):
+                    success_codes = (0, 1641, 3010)
+                    rc = L.run_elevated(path, args=args, wait=True) if args else None
+                    if args and rc is None:
+                        raise RuntimeError("Запуск установщика отменён или не вернул код завершения")
+                    if args and rc not in success_codes:
+                        self._log(self._tr("log_silent_fallback", name=name), "warning")
+                        rc = L.run_elevated(path, wait=True)
+                    elif not args:
+                        rc = L.run_elevated(path, wait=True)
+                    if rc not in success_codes:
+                        raise RuntimeError(f"Установщик завершился с кодом {rc}")
+
+                def install_one(i, row):
+                    name, ref, filename, mode, _s, _site = row
                     base = i / float(total) * 100.0
                     span = 100.0 / total
                     self._log(self._tr("log_start", i=i + 1, total=total, name=name), "info")
                     s_args = (L.SILENT_ARGS.get(name) or None) if silent else None
+
                     if mode == "download":
                         self._sig_current.emit(name, "copy", 0.0)
                         src = L.resource_path(filename)
@@ -748,74 +838,81 @@ class Backend(QObject):
                         self._log(self._tr("log_copied_dl", dest=dest), "success")
                         self._sig_download_done.emit(name, dest)
                         self._sig_progress.emit(base + span)
-                        continue
+                        return
+
                     if mode == "local_install":
                         self._sig_current.emit(name, "install", 0.0)
                         src = L.resource_path(filename)
                         self._log(self._tr("log_installer", path=src), "info")
-                        if s_args:
-                            rc = L.run_elevated(src, args=s_args, wait=True)
-                            if rc not in (0, None):
-                                L.run_elevated(src)
-                        else:
-                            L.run_elevated(src)
+                        run_installer(src, s_args, name)
                         self._sig_current.emit(name, "install", 100.0)
                         self._sig_progress.emit(base + span)
-                        continue
-                    # force=True — всегда тянем последнюю версию при установке
+                        return
+
+                    self._sig_current.emit(name, "check", 0.0)
+                    self._log(self._tr("versions_checking"), "info")
+                    # force=True — всегда тянем последнюю версию при установке.
                     url = self._resolve_url(name, ref, force=True)
+                    if not url:
+                        raise RuntimeError("Не удалось проверить последнюю версию")
                     if cancel.is_set():
-                        cancelled = True
-                        break
+                        raise L.DownloadCancelled()
+
                     self._sig_current.emit(name, "download", 0.0)
                     self._log(self._tr("status_downloading", name=name, i=i + 1, total=total))
 
-                    def mk_progress(b=base, sp=span, nm=name):
+                    def mk_progress():
                         last = [-1]
                         def cb(frac):
                             if cancel.is_set():
                                 raise L.DownloadCancelled()
-                            self._sig_progress.emit(b + sp * frac)
-                            p = int(frac * 100)
-                            if p != last[0]:
-                                last[0] = p
-                                self._sig_current.emit(nm, "download", float(p))
+                            self._sig_progress.emit(base + span * frac)
+                            percent = int(frac * 100)
+                            if percent != last[0]:
+                                last[0] = percent
+                                self._sig_current.emit(name, "download", float(percent))
                         return cb
 
                     path = L.download(url, self.cache_dir, filename,
-                                      progress=mk_progress(), cancel_event=cancel)
+                                      progress=mk_progress(), cancel_event=cancel,
+                                      force=True)
                     if cancel.is_set():
-                        cancelled = True
-                        break
+                        raise L.DownloadCancelled()
                     self._sig_current.emit(name, "download", 100.0)
                     self._log(self._tr("log_downloaded", file=os.path.basename(path)), "success")
                     self._sig_download_done.emit(name, path)
-                    if cancel.is_set():
+                    self._sig_current.emit(name, "install", 100.0)
+                    self._log(self._tr("status_start_install", name=name))
+                    run_installer(path, s_args, name)
+                    self._sig_progress.emit(base + span)
+
+                for i, (name, ref, filename, mode, _s, _site) in enumerate(rows):
+                    if self._destroyed or cancel.is_set():
                         cancelled = True
                         break
-                    self._sig_current.emit(name, "install", 100.0)   # файл скачан — установка
-                    self._log(self._tr("status_start_install", name=name))
-                    if s_args:
-                        rc = L.run_elevated(path, args=s_args, wait=True)
-                        if rc not in (0, None):
-                            L.run_elevated(path)
-                    else:
-                        L.run_elevated(path)
-                    self._sig_current.emit(name, "install", 100.0)
-                    self._sig_progress.emit(base + span)
+                    try:
+                        install_one(i, rows[i])
+                    except L.DownloadCancelled:
+                        cancelled = True
+                        break
+                    except Exception as e:
+                        had_errors = True
+                        self._log(self._tr("log_error", e=f"{name}: {e}"), "danger")
+                        self._sig_progress.emit((i + 1) / float(total) * 100.0)
             except L.DownloadCancelled:
                 cancelled = True
             except Exception as e:
+                had_errors = True
                 if not (cancel and cancel.is_set()):
                     self._log(self._tr("log_error", e=e), "danger")
             finally:
-                if auto_clear and not cancelled and not self._destroyed:
+                if auto_clear and not cancelled and not had_errors and not self._destroyed:
                     try:
                         shutil.rmtree(self.cache_dir, ignore_errors=True)
                         os.makedirs(self.cache_dir, exist_ok=True)
                     except Exception:
                         pass
-                self._sig_install_done.emit(cancelled)
+                self._sig_install_done.emit(cancelled, had_errors)
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -853,7 +950,7 @@ class Backend(QObject):
         except Exception:
             pass
 
-    def _on_install_done(self, cancelled):
+    def _on_install_done(self, cancelled, had_errors):
         self._running = False
         self._cancel_event = None
         self._current_name = ""
@@ -864,6 +961,10 @@ class Backend(QObject):
         if cancelled:
             self._set_status(self.t("cancelled"))
             self._log(self.t("log_cancelled"), "warning")
+        elif had_errors:
+            self._set_status(self.t("install_failed"))
+            self._log(self.t("install_failed"), "danger")
+            self._show_toast(self.t("install_failed"), "danger")
         else:
             self._set_status(self.t("ready"))
             self._progress = 100.0
@@ -877,8 +978,9 @@ class Backend(QObject):
         entry = L._DYNAMIC_SOURCES.get(name)
         if not entry:
             return fallback
-        cache = self.cfg.setdefault("resolved", {})
-        item = cache.get(name) or {}
+        with self._cfg_lock:
+            cache = self.cfg.setdefault("resolved", {})
+            item = dict(cache.get(name) or {})
         now = time.time()
         try:
             fresh = item.get("url") and (now - float(item.get("ts") or 0) < L.RESOLVE_TTL)
@@ -894,15 +996,31 @@ class Backend(QObject):
                 url = L._latest_vlc_url(entry[1])
             elif kind == "libreoffice":
                 url = L._latest_libreoffice_url(entry[1])
+            elif kind == "yandex_music":
+                url = self._latest_yandex_music_url(entry[1])
             else:
                 url = L._latest_nvidia_url(entry[1])
             if url:
-                cache[name] = {"url": url, "ts": now}
-                L._save_config(self.cfg)
+                with self._cfg_lock:
+                    self.cfg.setdefault("resolved", {})[name] = {"url": url, "ts": now}
+                    L._save_config(self.cfg)
                 return url
         except Exception:
-            pass
+            if force:
+                return None
+        if force:
+            return None
         return item.get("url") or fallback
+
+    @staticmethod
+    def _latest_yandex_music_url(metadata_url):
+        req = urllib.Request(metadata_url, headers={"User-Agent": "InstallCenter/" + L.APP_VERSION})
+        with urllib.urlopen(req, timeout=15) as response:
+            text = response.read(256 * 1024).decode("utf-8", "replace")
+        match = re.search(r"(?m)^path:\s*(Yandex_Music_x64_[\d.]+\.exe)\s*$", text)
+        if not match:
+            raise ValueError("Yandex Music latest.yml has no x64 installer path")
+        return urljoin(metadata_url, match.group(1))
 
     # --- утилиты ---
     def _set_status(self, text):

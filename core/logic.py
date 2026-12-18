@@ -96,6 +96,7 @@ _DYNAMIC_SOURCES = {
     "VLC Media Player": ("vlc", "https://get.videolan.org/vlc/last/win64/", None),
     "LibreOffice": ("libreoffice", "https://download.documentfoundation.org/libreoffice/stable/", None),
     "NVIDIA App": ("nvidia", "https://www.nvidia.com/en-us/software/nvidia-app/", None),
+    "Яндекс Музыка": ("yandex_music", "https://desktop.app.music.yandex.net/stable/latest.yml", None),
 }
 
 
@@ -123,6 +124,7 @@ LANG_STR = {
         "cancelled": "Отменено",
         "ready": "Готово",
         "phase_download": "Скачивание",
+        "phase_check": "Проверка версии",
         "phase_install": "Установка",
         "phase_copy": "Копирование",
         "empty_title": "Ничего не найдено",
@@ -205,6 +207,7 @@ LANG_STR = {
         "log_downloaded": "Скачано: {file}",
         "status_start_install": "Запуск установки: {name}",
         "log_error": "Ошибка: {e}",
+        "install_failed": "Завершено с ошибками. Проверьте журнал операций.",
         "log_done_all": "Все выбранные программы обработаны.",
         "log_cancelled": "Операция отменена пользователем.",
         "log_silent_fallback": "Тихая установка не удалась: {name}. Запускаю обычную.",
@@ -241,6 +244,7 @@ LANG_STR = {
         "cancelled": "Cancelled",
         "ready": "Ready",
         "phase_download": "Downloading",
+        "phase_check": "Checking version",
         "phase_install": "Installing",
         "phase_copy": "Copying",
         "empty_title": "Nothing found",
@@ -323,6 +327,7 @@ LANG_STR = {
         "log_downloaded": "Downloaded: {file}",
         "status_start_install": "Starting installer: {name}",
         "log_error": "Error: {e}",
+        "install_failed": "Completed with errors. Check the activity log.",
         "log_done_all": "All selected programs processed.",
         "log_cancelled": "Operation cancelled by user.",
         "log_silent_fallback": "Silent install failed: {name}. Running the normal installer.",
@@ -436,6 +441,8 @@ ICON_CACHE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or BASE_DIR, "Insta
 
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 
+_CONFIG_LOCK = threading.RLock()
+
 
 DEFAULT_CACHE = os.path.join(BASE_DIR, "cache")
 
@@ -460,11 +467,20 @@ def _load_config():
 
 
 def _save_config(settings):
+    tmp = CONFIG_FILE + ".tmp"
     try:
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(settings, f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
+        with _CONFIG_LOCK:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(settings, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, CONFIG_FILE)
+    except OSError:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
 
 
 def _system_is_dark():
@@ -488,14 +504,15 @@ class DownloadCancelled(Exception):
     """Raised when the user cancels an active download."""
 
 
-def download(url, dest_dir, filename=None, progress=None, cancel_event=None):
+def download(url, dest_dir, filename=None, progress=None, cancel_event=None,
+             force=False):
     os.makedirs(dest_dir, exist_ok=True)
     if filename:
         name = filename
     else:
         name = url.split("/")[-1].split("?")[0] or "installer.exe"
     dest = os.path.join(dest_dir, name)
-    if os.path.exists(dest):
+    if os.path.exists(dest) and not force:
         if progress:
             progress(1)
         return dest

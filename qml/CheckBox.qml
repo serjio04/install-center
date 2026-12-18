@@ -5,6 +5,7 @@ Item {
     id: root
     property string text: ""
     property bool checked: false
+    property bool interactive: true
     property color textColor: theme.fgSecondary
     signal toggled()
 
@@ -40,7 +41,7 @@ Item {
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         text: root.text
-        color: ma.containsMouse ? theme.fg : root.textColor
+        color: !root.interactive ? theme.fgDisabled : (ma.containsMouse ? theme.fg : root.textColor)
         font.pixelSize: 11
         renderType: Text.NativeRendering
     }
@@ -48,8 +49,9 @@ Item {
     MouseArea {
         id: ma
         anchors.fill: parent
+        enabled: root.interactive
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.toggled()
     }
 }

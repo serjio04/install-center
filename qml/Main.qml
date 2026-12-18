@@ -131,22 +131,26 @@ Window {
                         renderType: Text.NativeRendering
                     }
                     MouseArea { id: selMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        enabled: !backend.isInstalling
                         onClicked: backend.selectedCount > 0 ? backend.deselectAll() : backend.selectAll() }
                 }
 
                 PillButton {
                     text: backend.t("clear_cache"); icon: "\uE74D"; kind: "secondary"; fontSize: 11
                     Layout.preferredHeight: 32
+                    active: !backend.isInstalling
                     onClicked: backend.clearCache()
                 }
 
                 CheckBox {
                     text: backend.t("silent_install")
+                    interactive: !backend.isInstalling
                     checked: backend.silent
                     onToggled: backend.setSilent(!backend.silent)
                 }
                 CheckBox {
                     text: backend.t("delete_after_install")
+                    interactive: !backend.isInstalling
                     checked: backend.autoClear
                     onToggled: backend.setAutoClear(!backend.autoClear)
                 }
@@ -347,7 +351,8 @@ Window {
                         text: {
                             var ph = backend.currentPhase
                             var nm = backend.currentName
-                            var lbl = ph === "install" ? backend.t("phase_install")
+                            var lbl = ph === "check" ? backend.t("phase_check")
+                                    : ph === "install" ? backend.t("phase_install")
                                     : ph === "copy" ? backend.t("phase_copy")
                                     : backend.t("phase_download")
                             return nm ? (lbl + " · " + nm) : lbl
