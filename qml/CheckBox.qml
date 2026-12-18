@@ -23,7 +23,8 @@ Item {
         color: root.checked ? theme.accent : "transparent"
         border.color: root.checked ? theme.accent : theme.borderStrong
         border.width: root.checked ? 0 : 1.5
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on border.color { ColorAnimation { duration: 120 } }
 
         Text {
             anchors.centerIn: parent
@@ -32,6 +33,8 @@ Item {
             font.pixelSize: 12
             color: "#ffffff"
             visible: root.checked
+            scale: root.checked ? 1.0 : 0.0
+            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
         }
     }
 
