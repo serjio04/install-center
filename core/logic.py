@@ -20,7 +20,7 @@ import urllib.request as urllib
 APP_NAME = "Install Center"
 
 
-APP_VERSION = "1.2"
+APP_VERSION = "1.2.1"
 
 
 APP_REPO = "serjio04/install-center"
