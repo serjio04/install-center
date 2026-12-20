@@ -7,6 +7,11 @@ QGuiApplication + QQmlApplicationEngine; backend (QObject) проброшен в
 import sys
 import os
 
+# Рендер-бэкенд Qt Quick: OpenGL вместо Direct3D по умолчанию.
+# На части Windows-драйверов D3D-путь вызывал мерцание окна/рабочего
+# стола при наведении курсора. OpenGL рендерит стабильно.
+os.environ.setdefault("QSG_RHI_BACKEND", "opengl")
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 if BASE not in sys.path:
     sys.path.insert(0, BASE)
