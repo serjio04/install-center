@@ -1,17 +1,13 @@
 <div align="center">
-  <img src="assets/icon64.png" width="80" height="80" alt="Логотип Install Center" />
+  <img src="assets/icon64.png" width="104" height="104" alt="Логотип Install Center" />
   <h1>Install Center</h1>
   <p>Пакетная установка программ для Windows</p>
-  <p><b>Windows 10 и 11 (x64)</b> · Переносимый EXE · PySide6 / QML</p>
-  <p><img src="https://img.shields.io/github/v/release/serjio04/install-center?label=%D0%A0%D0%B5%D0%BB%D0%B8%D0%B7&amp;color=16A3A3&amp;style=for-the-badge" alt="Последний релиз Install Center" /></p>
+  <p><b>Версия 1.2.0</b> · Windows x64 · PySide6 / QML</p>
+  <p><img src="https://img.shields.io/badge/%D0%A1%D1%82%D0%B0%D1%82%D1%83%D1%81-Release-16A3A3?style=for-the-badge" alt="Статус Install Center — Release" /></p>
   <a href="https://github.com/serjio04/install-center/releases/latest/download/InstallCenter.exe">
     <img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-Windows_x64-2563EB?style=for-the-badge&amp;logo=windows&amp;logoColor=white" alt="Скачать Install Center для Windows x64" />
   </a>
-  <p>
-    <a href="https://github.com/serjio04/install-center/releases/latest">Страница релиза</a> ·
-    <a href="https://github.com/serjio04/install-center/releases">Все релизы</a> ·
-    <a href="https://github.com/serjio04/install-center/issues">Сообщить об ошибке</a>
-  </p>
+  <p><a href="https://github.com/serjio04/install-center/releases/latest">Страница релиза</a></p>
 </div>
 
 <p align="center">
@@ -125,3 +121,5 @@ py -3.13 -m venv .venv
 ## Лицензия
 
 Исходный код Install Center распространяется по [лицензии MIT](LICENSE). Для сторонних компонентов, включая Qt/PySide6, программы из каталога, их установщики, драйверы и товарные знаки, действуют условия соответствующих правообладателей. [Лицензии Qt for Python](https://doc.qt.io/qtforpython-6/licenses.html).
+
+[Все релизы](https://github.com/serjio04/install-center/releases) · [Сообщить об ошибке](https://github.com/serjio04/install-center/issues)
